@@ -1,0 +1,2908 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Thi Trắc Nghiệm Chuyên Sâu PLĐC - Chương 6</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Merriweather -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#162848',
+                            900: '#0F1C36',
+                            950: '#091122',
+                        },
+                        gold: {
+                            400: '#FBBF24',
+                            500: '#D97706',
+                            600: '#B45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F3F5F9;
+            color: #1E293B;
+        }
+        .legal-header-gradient {
+            background: linear-gradient(135deg, #091122 0%, #162848 60%, #1E3A6E 100%);
+        }
+        .option-card {
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-card:hover:not(.disabled-opt) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(15, 28, 54, 0.08);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #E2E8F0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94A3B8;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Top Navigation Bar -->
+    <header class="legal-header-gradient text-white shadow-lg sticky top-0 z-40 border-b border-amber-500/30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchView('home')">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-400 shadow-inner">
+                    <i class="fa-solid fa-scale-balanced text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+                        PHÁP LUẬT ĐẠI CƯƠNG — CHƯƠNG 6
+                    </h1>
+                    <p class="text-xs text-amber-300/90 font-medium">
+                        Luật Hình sự & Tố tụng hình sự Việt Nam (BLHS 2015/2017 & BLTTHS 2015)
+                    </p>
+                </div>
+            </div>
+
+            <nav class="flex items-center space-x-2 sm:space-x-3">
+                <button id="nav-home" onclick="switchView('home')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white/15 text-white hover:bg-white/25 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-house"></i>
+                    <span>Phòng Thi</span>
+                </button>
+                <button id="nav-history" onclick="switchView('history')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 hover:bg-white/15 transition flex items-center gap-1.5 relative">
+                    <i class="fa-solid fa-table-list text-amber-400"></i>
+                    <span>Lịch Sử & Google Sheets</span>
+                    <span id="history-badge" class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-amber-500 text-navy-950 rounded-full">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Custom Toast / Notification Banner -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Modal (Replacing browser confirm/alert) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200 animate-fade-in">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="modal-icon-box" class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="modal-title" class="text-lg font-bold text-slate-900">Xác nhận thao tác</h3>
+            </div>
+            <p id="modal-message" class="text-sm text-slate-600 leading-relaxed mb-6">Bạn có chắc chắn muốn thực hiện hành động này?</p>
+            <div class="flex justify-end gap-3">
+                <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Hủy bỏ</button>
+                <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-navy-800 hover:bg-navy-900 transition shadow">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==================== VIEW 1: HOME / EXAM SETUP ==================== -->
+        <section id="view-home" class="space-y-6">
+            <!-- Hero & Progress Tracker -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-7 space-y-3">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Ngân hàng 25 tình huống thực tế hỏi xoắn • Cân bằng độ dài 4 đáp án</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-navy-900 leading-tight">
+                            Chinh Phục Điểm 10 Chương 6: Luật Hình Sự & Tố Tụng Hình Sự
+                        </h2>
+                        <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                            Hệ thống tự động lọc bỏ các câu hỏi bạn đã làm ở các lượt trước để đảm bảo <strong>không lặp lại câu hỏi</strong>. Tất cả 4 phương án A, B, C, D đều được chuẩn hóa độ dài tương đương và cài bẫy từ khóa pháp lý sát thực tế.
+                        </p>
+                    </div>
+
+                    <!-- Bank Coverage Card -->
+                    <div class="lg:col-span-5 bg-slate-50 rounded-2xl p-5 border border-slate-200/90 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Tiến độ phủ ngân hàng câu hỏi</span>
+                            <span id="seen-counter-badge" class="text-sm font-extrabold text-navy-900">0 / 108 câu đã làm</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                            <div id="seen-progress-bar" class="bg-gradient-to-r from-navy-800 to-amber-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-500">
+                            <span id="remaining-hint">Còn 108 câu mới chưa làm.</span>
+                            <button onclick="confirmResetSeenQuestions()" class="text-rose-600 hover:text-rose-700 font-semibold underline flex items-center gap-1">
+                                <i class="fa-solid fa-rotate-left"></i> Đặt lại lịch sử câu
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exam Configuration Bar: Domain/Format Filter & Question Count -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-navy-900 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-amber-600"></i>
+                        <span>Tùy Chỉnh Bộ Đề Không Trùng Lặp (108 Câu: 72 Trắc Nghiệm Tình Huống + 36 Phân Nhánh Khả Năng / Trả Lời Ngắn)</span>
+                    </h3>
+                    <span id="filtered-pool-badge" class="px-3 py-1 rounded-full bg-navy-900 text-amber-300 text-xs font-bold">
+                        Khả dụng: 108 câu hỏi
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+                    <div class="lg:col-span-7 space-y-2">
+                        <label class="block text-xs font-bold text-slate-700">Lọc theo mảng luật & dạng câu hỏi:</label>
+                        <div id="category-filter-group" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" onclick="selectCategoryFilter('ALL', this)" class="cat-filter-btn py-2 px-3 rounded-xl border-2 border-navy-900 bg-navy-900 text-white font-bold text-xs transition">Tất cả (108)</button>
+                            <button type="button" onclick="selectCategoryFilter('HS', this)" class="cat-filter-btn py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition">Luật Hình sự</button>
+                            <button type="button" onclick="selectCategoryFilter('TTHS', this)" class="cat-filter-btn py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition">Tố tụng HS</button>
+                            <button type="button" onclick="selectCategoryFilter('BRANCH', this)" class="cat-filter-btn py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition">Phân nhánh (36)</button>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-2">
+                        <label class="block text-xs font-bold text-slate-700">Số lượng câu hỏi mỗi lượt:</label>
+                        <div id="count-selector-group" class="grid grid-cols-4 gap-2">
+                            <button type="button" onclick="selectExamCount(20, this)" class="exam-count-btn py-2 px-2 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-bold text-xs transition">20 câu</button>
+                            <button type="button" onclick="selectExamCount(40, this)" class="exam-count-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition">40 câu</button>
+                            <button type="button" onclick="selectExamCount(60, this)" class="exam-count-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition">60 câu</button>
+                            <button type="button" onclick="selectExamCount(108, this)" class="exam-count-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition">Full 108</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Two Exam Modes -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Mode 1: Standard Mock Exam -->
+                <div class="bg-white rounded-2xl shadow-sm border-2 border-navy-800/15 hover:border-navy-800/50 transition p-6 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-lg bg-navy-900 text-amber-400 text-xs font-bold uppercase tracking-wide">
+                                Chế độ 1 • Chuẩn Đề Thi
+                            </span>
+                            <span id="exam-duration-hint" class="text-xs font-semibold text-slate-500"><i class="fa-regular fa-clock mr-1"></i>30 Phút</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-navy-900">Thi Thử Đề Chuẩn (Tính Giờ)</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Mô phỏng phòng thi thật theo số câu và mảng luật bạn đã chọn, tự động tính thời gian, bốc câu chưa làm để không trùng lặp, khóa lời giải tới khi nộp và đồng bộ Google Sheets.
+                        </p>
+                        <ul class="text-xs text-slate-600 space-y-2 pt-1">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-emerald-600"></i> Đánh dấu cờ nghi vấn & bảng điều hướng nhanh</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-emerald-600"></i> Phân tích điểm yếu theo từng nhóm chế định luật</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-emerald-600"></i> Tự động đồng bộ kết quả lên Google Sheets</li>
+                        </ul>
+                    </div>
+                    <div class="pt-6 mt-4 border-t border-slate-100">
+                        <button id="start-exam-btn" onclick="startExam('exam', selectedExamCount)" class="w-full py-3.5 px-5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-signature text-amber-400"></i>
+                            <span>Bắt Đầu Thi Thử Ngay (20 Câu)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mode 2: Practice Mode -->
+                <div class="bg-white rounded-2xl shadow-sm border-2 border-amber-500/20 hover:border-amber-500/60 transition p-6 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold uppercase tracking-wide">
+                                Chế độ 2 • Luyện Chuyên Sâu
+                            </span>
+                            <span class="text-xs font-semibold text-slate-500"><i class="fa-solid fa-infinity mr-1"></i>Không giới hạn giờ</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-navy-900">Luyện Tập Tình Huống Xoắn</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Luyện tập theo bộ lọc và số lượng câu đã chọn. Xem ngay phân tích căn cứ pháp lý (Điều, Khoản BLHS 2015/2017 & BLTTHS 2015) và đầy đủ mọi nhánh khả năng sau mỗi câu.
+                        </p>
+                        <ul class="text-xs text-slate-600 space-y-2 pt-1">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-amber-600"></i> Đáp án 4 nhánh cân bằng độ dài, chống đoán mò</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-amber-600"></i> Bao quát đủ khả năng xử lý & bẫy tình huống thực tế</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-amber-600"></i> Lưu kết quả vào nhật ký lịch sử thi</li>
+                        </ul>
+                    </div>
+                    <div class="pt-6 mt-4 border-t border-slate-100">
+                        <button id="start-practice-btn" onclick="startExam('practice', selectedExamCount)" class="w-full py-3.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>Bắt Đầu Luyện Tập Ngay (20 Câu)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Topic Matrix Preview -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-navy-800"></i>
+                    <span>Cấu Trúc Chuyên Đề Phủ Sóng Trong Ngân Hàng Đề</span>
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="font-bold text-navy-900 mb-1">1. Tội phạm & Tuổi chịu TNHS</div>
+                        <p class="text-slate-600">Phân loại tội phạm (Đ.9), tuổi chịu TNHS từ 14 đến dưới 16 (Đ.12), lỗi cố ý/vô ý.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="font-bold text-navy-900 mb-1">2. Giai đoạn & Đồng phạm</div>
+                        <p class="text-slate-600">Chuẩn bị phạm tội, chưa đạt, tự ý nửa chừng chấm dứt (Đ.14-16), đồng phạm (Đ.17).</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="font-bold text-navy-900 mb-1">3. Loại trừ TNHS & Hình phạt</div>
+                        <p class="text-slate-600">Phòng vệ chính đáng (Đ.22), tình thế cấp thiết (Đ.23), hình phạt chính/bổ sung, án treo.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                        <div class="font-bold text-navy-900 mb-1">4. Tố tụng hình sự Việt Nam</div>
+                        <p class="text-slate-600">Suy đoán vô tội, giữ khẩn cấp, tạm giữ, tạm giam, thẩm quyền VKS/CQĐT/Tòa án, khởi tố theo yêu cầu.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: ACTIVE EXAM / PRACTICE ==================== -->
+        <section id="view-exam" class="hidden space-y-5">
+            <!-- Top Exam Status Bar -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span id="exam-mode-badge" class="px-3 py-1 rounded-lg bg-navy-900 text-amber-400 text-xs font-bold uppercase">THI THỬ ĐỀ CHUẨN</span>
+                    <span class="text-sm font-semibold text-slate-700">
+                        Câu <span id="current-q-num" class="text-navy-900 font-extrabold">1</span> / <span id="total-q-num">15</span>
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <!-- Timer Display -->
+                    <div id="timer-box" class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-navy-900 font-mono font-bold text-sm">
+                        <i class="fa-regular fa-clock text-amber-600"></i>
+                        <span id="timer-display">20:00</span>
+                    </div>
+
+                    <button onclick="confirmQuitExam()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition">
+                        Thoát
+                    </button>
+                    <button id="submit-exam-btn" onclick="confirmSubmitExam()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Nộp Bài</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Question Card Area -->
+                <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-6">
+                    <!-- Topic & Flag Header -->
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <span id="q-topic-tag" class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-800 text-xs font-bold">
+                            Chuyên đề: Phân loại tội phạm
+                        </span>
+                        <button id="flag-btn" onclick="toggleFlagCurrent()" class="px-3 py-1 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300 transition flex items-center gap-1.5">
+                            <i class="fa-regular fa-flag"></i>
+                            <span>Đặt cờ nghi vấn</span>
+                        </button>
+                    </div>
+
+                    <!-- Scenario / Question Stem -->
+                    <div>
+                        <p id="q-text" class="text-base sm:text-[17px] font-semibold text-slate-900 leading-relaxed">
+                            Đang tải nội dung tình huống pháp lý...
+                        </p>
+                    </div>
+
+                    <!-- 4 Balanced Options -->
+                    <div id="options-container" class="space-y-3">
+                        <!-- Dynamically populated -->
+                    </div>
+
+                    <!-- Instant Explanation Box (Visible in Practice Mode after answering, or Review Mode) -->
+                    <div id="explanation-box" class="hidden rounded-xl bg-amber-50/90 border border-amber-300 p-4 sm:p-5 space-y-2">
+                        <div class="flex items-center gap-2 text-amber-900 font-bold text-sm">
+                            <i class="fa-solid fa-gavel text-amber-600"></i>
+                            <span>Phân tích & Căn cứ pháp lý:</span>
+                        </div>
+                        <p id="explanation-text" class="text-xs sm:text-sm text-slate-800 leading-relaxed"></p>
+                    </div>
+
+                    <!-- Previous / Next Navigation -->
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                        <button id="prev-q-btn" onclick="navigateQuestion(-1)" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm hover:bg-slate-50 disabled:opacity-40 transition flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-left"></i>
+                            <span>Câu trước</span>
+                        </button>
+                        <button id="next-q-btn" onclick="navigateQuestion(1)" class="px-5 py-2.5 rounded-xl bg-navy-900 text-white font-semibold text-xs sm:text-sm hover:bg-navy-800 transition flex items-center gap-2">
+                            <span>Câu tiếp theo</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Sidebar: Question Palette -->
+                <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Bảng Câu Hỏi</h4>
+                        <span id="answered-count-text" class="text-xs font-bold text-navy-900">Đã làm: 0/15</span>
+                    </div>
+
+                    <div id="question-grid" class="grid grid-cols-5 gap-2">
+                        <!-- Palette buttons -->
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px] text-slate-600">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded bg-navy-900 inline-block"></span> Đã chọn đáp án
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span> Chưa làm
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Đặt cờ nghi vấn
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded ring-2 ring-blue-500 inline-block"></span> Đang xem
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: EXAM RESULT & DETAILED REVIEW ==================== -->
+        <section id="view-result" class="hidden space-y-6">
+            <!-- Score Summary Banner -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-5 flex flex-col items-center justify-center text-center p-6 rounded-2xl legal-header-gradient text-white">
+                        <span class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1">Kết Quả Đánh Giá</span>
+                        <div class="text-5xl sm:text-6xl font-extrabold text-white my-2">
+                            <span id="res-score-10">0.0</span><span class="text-2xl text-amber-400">/10</span>
+                        </div>
+                        <div id="res-rank-badge" class="px-4 py-1 rounded-full bg-amber-500 text-navy-950 font-extrabold text-xs uppercase tracking-wide mt-1">
+                            ĐẠT YÊU CẦU
+                        </div>
+                        <p id="res-sync-status" class="text-[11px] text-slate-300 mt-3 flex items-center gap-1.5">
+                            <i class="fa-solid fa-cloud-check text-emerald-400"></i>
+                            <span>Đã lưu vào lịch sử thi cục bộ</span>
+                        </p>
+                    </div>
+
+                    <div class="lg:col-span-7 space-y-4">
+                        <h3 class="text-xl font-bold text-navy-900">Tổng Kết & Phân Tích Chuyên Đề</h3>
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                                <div class="text-xs text-emerald-700 font-semibold">Số câu đúng</div>
+                                <div id="res-correct-count" class="text-xl font-extrabold text-emerald-900 mt-0.5">0/15</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                                <div class="text-xs text-rose-700 font-semibold">Số câu sai</div>
+                                <div id="res-wrong-count" class="text-xl font-extrabold text-rose-900 mt-0.5">0</div>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-xs text-slate-600 font-semibold">Thời gian làm</div>
+                                <div id="res-duration" class="text-xl font-extrabold text-navy-900 mt-0.5">00:00</div>
+                            </div>
+                        </div>
+
+                        <!-- Topic Breakdown -->
+                        <div id="topic-breakdown-list" class="space-y-2 pt-1">
+                            <!-- Populated via JS -->
+                        </div>
+
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <button onclick="switchView('home')" class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs sm:text-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-rotate-right"></i>
+                                <span>Làm Đề Mới (Không Lặp Câu)</span>
+                            </button>
+                            <button onclick="switchView('history')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold text-xs sm:text-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-table"></i>
+                                <span>Mở Lịch Sử & Đồng Bộ Google Sheets</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Answer Key Review -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass-chart text-amber-600"></i>
+                        <span>Chi Tiết Đáp Án & Giải Thích Điều Luật</span>
+                    </h3>
+                    <div class="flex gap-2 text-xs">
+                        <button onclick="filterReview('all')" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white font-semibold">Tất cả</button>
+                        <button onclick="filterReview('wrong')" class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-800 font-semibold">Chỉ xem câu sai</button>
+                    </div>
+                </div>
+                <div id="review-questions-list" class="space-y-5">
+                    <!-- Detailed review items -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: HISTORY & GOOGLE SHEETS SYNC ==================== -->
+        <section id="view-history" class="hidden space-y-6">
+            <!-- Google Sheets Integration Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div class="space-y-1">
+                        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 text-xs font-bold">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Đồng Bộ Dữ Liệu Google Sheets • Lịch sử thi trắc nghiệm PLĐC - Chương 6 (Luật Hình sự & TTHS)</span>
+                        </div>
+                        <h2 class="text-xl font-bold text-navy-900">Lưu Trữ & Đồng Bộ Kết Quả Thi Lên Google Sheets</h2>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            Dữ liệu lịch sử thi được lưu tự động trên trình duyệt và có thể đẩy trực tiếp sang Google Sheets của bạn (gợi ý đặt tên trang tính: <strong>Lịch sử thi trắc nghiệm PLĐC - Chương 6 (Luật Hình sự & TTHS)</strong>).
+                        </p>
+                    </div>
+                    <a href="https://docs.google.com/spreadsheets/create" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow transition flex items-center gap-2 shrink-0">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        <span>Tạo Google Sheet Mới</span>
+                    </a>
+                </div>
+
+                <!-- 3 Sync Methods Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Method A: Direct Copy TSV / CSV Export -->
+                    <div class="lg:col-span-5 bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-4 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-navy-900 text-white text-xs flex items-center justify-center">1</span>
+                                <span>Dán Trực Tiếp Hoặc Xuất File Google Sheets</span>
+                            </h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Bấm <strong>"Sao chép chuẩn Google Sheets"</strong> rồi mở trang tính Google Sheets của bạn và nhấn <strong>Ctrl + V</strong> (hoặc tải file CSV để nhập trực tiếp).
+                            </p>
+                        </div>
+                        <div class="space-y-2.5 pt-2">
+                            <button onclick="copyHistoryForGoogleSheets()" class="w-full py-2.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-sm">
+                                <i class="fa-regular fa-copy text-amber-400"></i>
+                                <span>Sao Chép Bảng Lịch Sử (Dán Vào GG Sheets)</span>
+                            </button>
+                            <button onclick="exportHistoryCSV()" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-download text-emerald-600"></i>
+                                <span>Tải Xuống File CSV Mở Bằng Google Sheets</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Method B: Webhook Auto-Sync via Google Apps Script -->
+                    <div class="lg:col-span-7 bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-navy-900 flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-amber-500 text-navy-950 text-xs flex items-center justify-center">2</span>
+                                <span>Tự Động Đồng Bộ Real-Time Qua Google Apps Script URL</span>
+                            </h3>
+                            <button onclick="toggleAppsScriptGuide()" class="text-xs font-bold text-blue-700 hover:underline">
+                                <i class="fa-solid fa-code mr-1"></i>Xem mã Apps Script
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-600">
+                            Dán đường dẫn Web App URL từ Google Apps Script của bạn vào ô dưới đây để tự động ghi từng lần thi mới vào sheet <code class="px-1.5 py-0.5 bg-slate-200 rounded text-navy-900 font-mono">LichSuThi</code>.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="gsheet-webhook-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-navy-800">
+                            <button onclick="saveWebhookUrl()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold text-xs transition shrink-0">
+                                Lưu URL
+                            </button>
+                            <button onclick="syncAllToGoogleSheets()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shrink-0 flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span>Đồng Bộ Ngay</span>
+                            </button>
+                        </div>
+
+                        <!-- Collapsible Apps Script Code Snippet -->
+                        <div id="apps-script-guide" class="hidden pt-2 space-y-2">
+                            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-700">
+                                <span>Trong Google Sheets: Tiện ích mở rộng → Apps Script → Dán mã sau & Triển khai (Web App - Ai cũng có quyền truy cập):</span>
+                                <button onclick="copyAppsScriptCode()" class="text-blue-700 hover:underline font-bold">Sao chép mã</button>
+                            </div>
+                            <pre id="apps-script-code" class="p-3 rounded-xl bg-navy-950 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed">function doPost(e) {
+  var sheetName = 'Lịch sử thi trắc nghiệm PLĐC - Chương 6 (Luật Hình sự & TTHS)';
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Thời gian', 'Chế độ thi', 'Số câu đúng', 'Tổng số câu', 'Điểm hệ 10', 'Thời gian làm', 'Xếp loại', 'Mã câu sai']);
+  }
+  var data = JSON.parse(e.postData.contents);
+  var rows = Array.isArray(data) ? data : [data];
+  rows.forEach(function(r) {
+    sheet.appendRow([r.timestamp, r.mode, r.correct, r.total, r.score10, r.duration, r.rank, r.wrongIds]);
+  });
+  return ContentService.createTextOutput(JSON.stringify({status: 'success'})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exam History Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-navy-800"></i>
+                        <span>Nhật Ký Lịch Sử Các Lần Thi</span>
+                    </h3>
+                    <button onclick="confirmClearHistory()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition">
+                        <i class="fa-solid fa-trash-can mr-1"></i>Xóa lịch sử thi
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <th class="py-3 px-4">Thời gian nộp</th>
+                                <th class="py-3 px-4">Chế độ</th>
+                                <th class="py-3 px-4 text-center">Kết quả</th>
+                                <th class="py-3 px-4 text-center">Điểm hệ 10</th>
+                                <th class="py-3 px-4 text-center">Thời gian làm</th>
+                                <th class="py-3 px-4">Xếp loại</th>
+                                <th class="py-3 px-4">Các câu làm sai</th>
+                                <th class="py-3 px-4 text-center">Trạng thái Sync</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-slate-100">
+                            <!-- Rows injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span>Hệ thống ôn luyện trắc nghiệm Pháp luật đại cương — Chương 6 (Luật Hình sự & Tố tụng hình sự).</span>
+            <span>Dữ liệu lưu tự động & hỗ trợ xuất chuẩn Google Sheets.</span>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * NGÂN HÀNG 108 CÂU HỎI ĐỘC LẬP KHÔNG TRÙNG LẶP — CHƯƠNG 6: LUẬT HÌNH SỰ & TỐ TỤNG HÌNH SỰ
+         * Gồm:
+         * - 72 câu trắc nghiệm tình huống thực tế hỏi xoắn (36 Luật Hình sự HS01-HS36, 36 Luật Tố tụng hình sự TT01-TT36)
+         * - 36 câu hỏi ngắn / phân nhánh đầy đủ khả năng pháp lý (PN01-PN36)
+         * Mọi câu hỏi đều có 4 lựa chọn A, B, C, D được cân chỉnh độ dài ~80-110 ký tự và cấu trúc song song.
+         */
+        const QUESTION_BANK = [
+            // ==================== 36 CÂU HỎI LUẬT HÌNH SỰ (HS01 - HS36) ====================
+            {
+                id: "HS01",
+                domain: "HS",
+                topic: "Phân loại tội phạm (Điều 9 BLHS)",
+                question: "Anh A vô ý gây thiệt hại tài sản công thuộc khung phạt cao nhất 05 năm tù. Theo Điều 9 BLHS 2015 (sửa đổi 2017), tội phạm này thuộc loại nào?",
+                options: [
+                    "Tội phạm nghiêm trọng vì khung hình phạt cao nhất luật định từ trên 03 năm đến 07 năm tù.",
+                    "Tội phạm ít nghiêm trọng vì thực hiện với lỗi vô ý và khung phạt không vượt quá 07 năm tù.",
+                    "Tội phạm rất nghiêm trọng vì xâm hại tài sản công và mức phạt khởi điểm trên 03 năm tù.",
+                    "Tội phạm ít nghiêm trọng nếu người phạm tội bồi thường đầy đủ trước khi khởi tố vụ án."
+                ],
+                correct: 0,
+                explanation: "Điểm b Khoản 1 Điều 9 BLHS 2015 quy định tội phạm nghiêm trọng có mức cao nhất của khung hình phạt từ trên 03 năm đến 07 năm tù, căn cứ vào mức cao nhất khung phạt luật định."
+            },
+            {
+                id: "HS02",
+                domain: "HS",
+                topic: "Tuổi chịu TNHS (Điều 12 BLHS)",
+                question: "B (15 tuổi 04 tháng) trộm tài sản trị giá 60 triệu đồng (khoản 2 Điều 173 BLHS, khung phạt 02-07 năm tù). Trách nhiệm hình sự của B ra sao?",
+                options: [
+                    "B không chịu trách nhiệm hình sự vì khoản 2 Điều 173 chỉ là tội phạm nghiêm trọng, chưa đạt mức.",
+                    "B phải chịu trách nhiệm hình sự vì người từ đủ 14 đến dưới 16 tuổi chịu TNHS mọi tội cố ý.",
+                    "B phải chịu trách nhiệm hình sự vì giá trị tài sản chiếm đoạt vượt mức 50 triệu đồng luật định.",
+                    "B không chịu trách nhiệm hình sự nếu bị hại làm đơn bãi nại trước khi Tòa án mở phiên tòa."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 12 BLHS 2015 chỉ buộc người từ đủ 14 đến dưới 16 tuổi chịu TNHS về tội rất nghiêm trọng hoặc đặc biệt nghiêm trọng ở một số điều luật (có Điều 173). Khung tối đa 07 năm là tội nghiêm trọng nên B không chịu TNHS."
+            },
+            {
+                id: "HS03",
+                domain: "HS",
+                topic: "Tuổi chịu TNHS (Điều 12 BLHS)",
+                question: "K (15 tuổi 09 tháng) cố ý gây thương tích cho bạn học làm tổn thương cơ thể 65% (khoản 3 Điều 134 BLHS, khung phạt 05-10 năm tù). Nhận định nào đúng?",
+                options: [
+                    "K phải chịu trách nhiệm hình sự vì tội thuộc loại rất nghiêm trọng và nằm trong Điều 12 BLHS.",
+                    "K không chịu trách nhiệm hình sự vì người dưới 16 tuổi chỉ chịu TNHS tội đặc biệt nghiêm trọng.",
+                    "K chỉ chịu trách nhiệm hình sự nếu hành vi có tổ chức hoặc có người đủ 18 tuổi xúi giục.",
+                    "K được miễn hoàn toàn trách nhiệm hình sự và chỉ bị giáo dục tại xã, phường, thị trấn."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 12 BLHS 2015 quy định người từ đủ 14 đến dưới 16 tuổi chịu TNHS về tội rất nghiêm trọng (tối đa trên 07 đến 15 năm tù) hoặc đặc biệt nghiêm trọng theo Điều 134."
+            },
+            {
+                id: "HS04",
+                domain: "HS",
+                topic: "Tự ý nửa chừng chấm dứt (Điều 16 BLHS)",
+                question: "M mua dao chuẩn bị đêm đến giết H. Trên đường đi, thấy công an tuần tra bình thường, M tự ý vứt dao, về nhà và từ bỏ hẳn ý định. Xử lý M thế nào?",
+                options: [
+                    "M được miễn trách nhiệm hình sự về tội định phạm vì tự ý nửa chừng chấm dứt việc phạm tội.",
+                    "M vẫn chịu trách nhiệm hình sự ở giai đoạn chuẩn bị vì tội giết người đặc biệt nghiêm trọng.",
+                    "M phạm tội giết người chưa đạt chưa hoàn thành do gặp lực lượng công an tuần tra ngoài ý muốn.",
+                    "M chỉ được miễn hình phạt tại tòa nếu chứng minh hành vi từ bỏ xuất phát từ sự ăn năn hối cải."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 16 BLHS 2015, tự ý nửa chừng chấm dứt việc phạm tội khi chưa bị ngăn cản thì được miễn TNHS về tội định phạm."
+            },
+            {
+                id: "HS05",
+                domain: "HS",
+                topic: "Phạm tội chưa đạt (Điều 15 BLHS)",
+                question: "X bắn vào đầu Y nhằm giết Y; đạn trúng đầu nhưng Y được cấp cứu kịp thời nên sống sót, thương tật 45%. X bị truy cứu trách nhiệm hình sự về tội gì?",
+                options: [
+                    "Phạm tội giết người chưa đạt đã hoàn thành vì X đã bắn xong nhưng hậu quả chết người chưa xảy ra.",
+                    "Phạm tội cố ý gây thương tích hoàn thành vì thực tế hậu quả chết người chưa xảy ra trên thực tế.",
+                    "Phạm tội giết người chưa đạt chưa hoàn thành vì mục đích tước đoạt tính mạng chưa đạt được.",
+                    "Phạm tội đe dọa giết người kết hợp vô ý gây thương tích do sử dụng vũ khí trái quy định."
+                ],
+                correct: 0,
+                explanation: "X có ý định giết người (bắn vào vùng trọng yếu), đã thực hiện xong hành vi bắn nhưng nạn nhân không chết ngoài ý muốn của X -> Giết người chưa đạt đã hoàn thành (Điều 15 BLHS)."
+            },
+            {
+                id: "HS06",
+                domain: "HS",
+                topic: "Đồng phạm (Điều 17 BLHS)",
+                question: "Biết Q định cướp giật tài sản, T cho Q mượn xe máy để Q trực tiếp gây án trên đường. Trong vụ đồng phạm này, vai trò của T được xác định như thế nào?",
+                options: [
+                    "T là người giúp sức vì tạo điều kiện vật chất thuận lợi nhưng không trực tiếp thực hiện tội phạm.",
+                    "T là người thực hành vì cung cấp phương tiện quyết định khả năng hoàn thành tội phạm.",
+                    "T là người xúi giục vì hành vi cho mượn xe đã thúc đẩy quyết tâm phạm tội của người khác.",
+                    "T không phải đồng phạm mà chỉ phạm tội che giấu tội phạm nếu sau đó cất giấu chiếc xe."
+                ],
+                correct: 0,
+                explanation: "Khoản 3 Điều 17 BLHS 2015 xác định người giúp sức là người tạo điều kiện tinh thần hoặc vật chất cho việc thực hiện tội phạm."
+            },
+            {
+                id: "HS07",
+                domain: "HS",
+                topic: "Thái quá của người thực hành (Điều 17 BLHS)",
+                question: "A và B bàn bạc chỉ dùng tay đánh C để đòi nợ. Khi gặp C, B bất ngờ rút dao đâm chết C ngoài dự tính của A. Trách nhiệm hình sự của A ra sao?",
+                options: [
+                    "A chỉ chịu trách nhiệm hình sự về tội cố ý gây thương tích theo bàn bạc, không chịu tội giết người.",
+                    "A phải cùng chịu trách nhiệm hình sự về tội giết người với vai trò đồng phạm cùng đi đòi nợ.",
+                    "A được miễn hoàn toàn trách nhiệm hình sự vì người trực tiếp đâm chết nạn nhân là B.",
+                    "A phạm tội không tố giác tội phạm nếu bỏ chạy khỏi hiện trường sau khi thấy B đâm người."
+                ],
+                correct: 0,
+                explanation: "Theo nguyên tắc thái quá của người thực hành, đồng phạm chỉ chịu TNHS về phần ý định chung; hành vi vượt quá của B do B tự chịu."
+            },
+            {
+                id: "HS08",
+                domain: "HS",
+                topic: "Phòng vệ chính đáng (Điều 22 BLHS)",
+                question: "Đêm khuya, kẻ trộm cầm dao lao tới chém vào đầu anh D. Anh D dùng thanh sắt đánh trúng tay cầm dao làm kẻ trộm gãy tay (32% thương tật). Hành vi này là gì?",
+                options: [
+                    "Phòng vệ chính đáng nên không phải là tội phạm và anh D không chịu trách nhiệm hình sự.",
+                    "Vượt quá giới hạn phòng vệ chính đáng vì thương tích của kẻ trộm lên tới 32% cơ thể.",
+                    "Tình thế cấp thiết vì không còn cách nào khác để bảo vệ tính mạng của bản thân chủ nhà.",
+                    "Cố ý gây thương tích do bị kích động mạnh nên vẫn bị truy cứu nhưng được giảm nhẹ hình phạt."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 22 BLHS 2015: Chống trả cần thiết trước hành vi xâm phạm đang diễn ra gây nguy hiểm trực tiếp đến tính mạng là phòng vệ chính đáng."
+            },
+            {
+                id: "HS09",
+                domain: "HS",
+                topic: "Vượt quá phòng vệ chính đáng (Điều 22 BLHS)",
+                question: "Sau khi kẻ trộm bị gãy tay, rơi dao và nằm bất động, anh D tiếp tục dùng thanh sắt đánh nhiều nhát vào đầu làm kẻ trộm tử vong. Hành vi này bị xử lý sao?",
+                options: [
+                    "Phạm tội giết người do vượt quá giới hạn phòng vệ chính đáng vì sự tấn công đã chấm dứt.",
+                    "Vẫn là phòng vệ chính đáng vì kẻ trộm xâm phạm gia cư bất hợp pháp và tấn công trước.",
+                    "Phạm tội vô ý làm chết người vì anh D không có thù oán từ trước mà chỉ hành động tự vệ.",
+                    "Được miễn trách nhiệm hình sự theo Điều 22 nhưng phải tự bỏ tiền bồi thường mai táng phí."
+                ],
+                correct: 0,
+                explanation: "Sự tấn công của kẻ trộm đã chấm dứt khi nằm bất động; việc đánh tiếp gây chết người là rõ ràng quá mức cần thiết -> Tội giết người do vượt quá giới hạn phòng vệ chính đáng (Điều 126 BLHS)."
+            },
+            {
+                id: "HS10",
+                domain: "HS",
+                topic: "Tình thế cấp thiết (Điều 23 BLHS)",
+                question: "Để ngăn đám cháy hóa chất lan sang khu dân cư hàng chục tỷ đồng, đội trưởng chữa cháy cho xe ủi phá sập nhà cấp 4 trị giá 150 triệu. Hành vi này là gì?",
+                options: [
+                    "Tình thế cấp thiết nên không phải tội phạm vì thiệt hại gây ra nhỏ hơn thiệt hại ngăn ngừa.",
+                    "Phòng vệ chính đáng vì kịp thời ngăn chặn nguồn nguy hiểm đe dọa tài sản của nhân dân.",
+                    "Tội hủy hoại tài sản nhưng được miễn hình phạt vì thực hiện công vụ không vụ lợi cá nhân.",
+                    "Vượt quá tình thế cấp thiết nên phải chịu TNHS và bồi thường bằng tài sản cá nhân."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 23 BLHS 2015: Gây thiệt hại nhỏ hơn thiệt hại cần ngăn ngừa khi không còn cách nào khác để bảo vệ lợi ích hợp pháp là tình thế cấp thiết."
+            },
+            {
+                id: "HS11",
+                domain: "HS",
+                topic: "Miễn TNHS & Miễn hình phạt (Điều 29, 59 BLHS)",
+                question: "Điểm khác biệt cốt lõi giữa 'Miễn trách nhiệm hình sự' (Điều 29) và 'Miễn hình phạt' (Điều 59) theo BLHS 2015 là gì?",
+                options: [
+                    "Miễn TNHS không có bản án kết tội và không có án tích; miễn hình phạt vẫn bị kết tội.",
+                    "Miễn TNHS chỉ áp dụng cho tội ít nghiêm trọng; miễn hình phạt áp dụng mọi loại tội.",
+                    "Miễn TNHS chỉ do Cơ quan điều tra quyết định; miễn hình phạt chỉ do Viện kiểm sát quyết định.",
+                    "Miễn TNHS vẫn chịu hình phạt bổ sung; miễn hình phạt xóa bỏ cả hình phạt chính và bổ sung."
+                ],
+                correct: 0,
+                explanation: "Người được miễn TNHS không bị kết án và không có án tích; người được miễn hình phạt vẫn bị kết tội trong bản án của Tòa án nhưng không phải chịu hình phạt chính."
+            },
+            {
+                id: "HS12",
+                domain: "HS",
+                topic: "Hệ thống hình phạt (Điều 32 BLHS)",
+                question: "Theo Điều 32 BLHS 2015 (sửa đổi 2017), cặp hình phạt nào vừa có thể là hình phạt chính vừa có thể là hình phạt bổ sung?",
+                options: [
+                    "Phạt tiền và trục xuất vừa có thể là hình phạt chính, vừa là hình phạt bổ sung.",
+                    "Cải tạo không giam giữ và quản chế vừa là hình phạt chính, vừa là hình phạt bổ sung.",
+                    "Cảnh cáo và cấm cư trú vừa là hình phạt chính, vừa là hình phạt bổ sung.",
+                    "Tịch thu tài sản và tước một số quyền công dân vừa là hình phạt chính, vừa bổ sung."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 32 BLHS 2015, chỉ có phạt tiền và trục xuất (khi không áp dụng là hình phạt chính) mới xuất hiện ở cả hai nhóm hình phạt chính và hình phạt bổ sung."
+            },
+            {
+                id: "HS13",
+                domain: "HS",
+                topic: "Án treo (Điều 65 BLHS)",
+                question: "Bị cáo N bị phạt 03 năm tù về tội lừa đảo và được cho hưởng án treo. Bản chất pháp lý của án treo theo Điều 65 BLHS 2015 là gì?",
+                options: [
+                    "Biện pháp miễn chấp hành hình phạt tù có điều kiện, phạm tội mới sẽ bị buộc chấp hành.",
+                    "Một loại hình phạt chính nhẹ hơn cải tạo không giam giữ và không cần chịu giám sát.",
+                    "Chỉ áp dụng khi phạt tù không quá 02 năm về tội ít nghiêm trọng và xóa án tích ngay.",
+                    "Phải ở tù trại giam một nửa thời hạn đầu rồi mới chuyển sang thử thách tại địa phương."
+                ],
+                correct: 0,
+                explanation: "Án treo là biện pháp miễn chấp hành hình phạt tù có điều kiện (mức phạt tù không quá 03 năm); nếu phạm tội mới trong thời gian thử thách thì phải chấp hành hình phạt của bản án trước."
+            },
+            {
+                id: "HS14",
+                domain: "HS",
+                topic: "Lỗi cố ý gián tiếp (Điều 10 BLHS)",
+                question: "Ông S giăng dây điện trần quanh vườn ban đêm chống trộm, cắm biển sơ sài, bỏ mặc người đi lạc vướng vào tử vong. Lỗi của ông S là gì?",
+                options: [
+                    "Lỗi cố ý gián tiếp vì nhận thức rõ nguy cơ gây chết người nhưng có ý thức bỏ mặc hậu quả.",
+                    "Lỗi vô ý vì quá tự tin vì có cắm biển cảnh báo và tin hậu quả chết người không xảy ra.",
+                    "Lỗi vô ý do cẩu thả vì không thấy trước khả năng người khác đi vào vườn vào ban đêm.",
+                    "Sự kiện bất ngờ vì việc người qua đường vướng dây điện nằm ngoài khả năng dự liệu."
+                ],
+                correct: 0,
+                explanation: "Giăng dây điện trần nguy hiểm cao độ và có thái độ bỏ mặc hậu quả chết người xảy ra là lỗi cố ý gián tiếp (Điều 10 BLHS)."
+            },
+            {
+                id: "HS15",
+                domain: "HS",
+                topic: "Không có năng lực TNHS (Điều 21 BLHS)",
+                question: "Anh G mắc bệnh tâm thần phân liệt mất khả năng nhận thức, khi phát bệnh gây thương tích nặng cho người đi đường. Xử lý anh G thế nào?",
+                options: [
+                    "Không chịu trách nhiệm hình sự nhưng có thể bị áp dụng biện pháp bắt buộc chữa bệnh.",
+                    "Vẫn chịu trách nhiệm hình sự nhưng được giảm nhẹ đặc biệt để chuyển sang phạt tiền.",
+                    "Cha mẹ hoặc người giám hộ của anh G phải đứng ra chịu trách nhiệm hình sự thay.",
+                    "Được miễn hình phạt tù nhưng bắt buộc chấp hành cải tạo không giam giữ 03 năm."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 21 BLHS 2015, người mất khả năng nhận thức hoặc điều khiển hành vi do bệnh tâm thần không phải chịu TNHS, có thể bị áp dụng biện pháp bắt buộc chữa bệnh (Điều 49)."
+            },
+            {
+                id: "HS16",
+                domain: "HS",
+                topic: "Phạm tội do dùng rượu bia (Điều 13 BLHS)",
+                question: "T tự uống rượu say bí tỷ, lái ô tô gây tai nạn làm chết hai người và khai lúc gây án không nhận thức được gì. Trách nhiệm của T ra sao?",
+                options: [
+                    "Vẫn chịu trách nhiệm hình sự đầy đủ vì tự dùng rượu bia không loại trừ TNHS.",
+                    "Không chịu trách nhiệm hình sự vì thời điểm gây án đã mất hoàn toàn nhận thức.",
+                    "Được giảm một nửa mức hình phạt tù vì tình trạng say rượu làm hạn chế nhận thức.",
+                    "Chỉ chịu trách nhiệm hành chính và bồi thường dân sự nếu không có thù oán trước."
+                ],
+                correct: 0,
+                explanation: "Điều 13 BLHS 2015 quy định người phạm tội trong tình trạng mất khả năng nhận thức do dùng rượu, bia hoặc chất kích thích mạnh vẫn phải chịu TNHS."
+            },
+            {
+                id: "HS17",
+                domain: "HS",
+                topic: "Thời hiệu truy cứu TNHS (Điều 27 BLHS)",
+                question: "Năm 2018, H phạm tội ít nghiêm trọng (thời hiệu 05 năm). Năm 2021, H phạm tội mới có khung phạt tối đa 04 năm tù. Thời hiệu tội cũ tính sao?",
+                options: [
+                    "Tính lại thời hiệu đối với tội phạm năm 2018 kể từ ngày thực hiện tội mới năm 2021.",
+                    "Vẫn tiếp tục tính cộng dồn như cũ và hết thời hiệu truy cứu vào năm 2023.",
+                    "Hủy bỏ vĩnh viễn thời hiệu đối với tội phạm cũ và không bao giờ hết thời hiệu.",
+                    "Tạm dừng tính thời hiệu cho đến khi chấp hành xong hình phạt của tội mới."
+                ],
+                correct: 0,
+                explanation: "Khoản 3 Điều 27 BLHS 2015: Trong thời hạn thời hiệu, phạm tội mới có mức cao nhất khung phạt trên 01 năm tù thì thời hiệu tội cũ được tính lại kể từ ngày phạm tội mới."
+            },
+            {
+                id: "HS18",
+                domain: "HS",
+                topic: "Xóa án tích (Điều 70 BLHS)",
+                question: "Anh T bị phạt 02 năm tù về tội cố ý gây thương tích (tội thường), chấp hành xong án và không phạm tội mới sau 02 năm. Việc xóa án tích ra sao?",
+                options: [
+                    "Đương nhiên được xóa án tích mà không cần quyết định của Tòa án khi đủ 02 năm.",
+                    "Bắt buộc phải làm đơn gửi Chánh án Tòa án cấp sơ thẩm cấp giấy xác nhận xóa.",
+                    "Phải chờ đủ 05 năm kể từ ngày chấp hành xong hình phạt tù mới được xóa án tích.",
+                    "Không bao giờ được xóa án tích vì xâm phạm sức khỏe của người khác."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 70 BLHS 2015, người bị phạt tù đến 05 năm (trừ tội xâm phạm an ninh quốc gia, hòa bình, chống loài người) sau 02 năm không phạm tội mới thì đương nhiên được xóa án tích."
+            },
+            {
+                id: "HS19",
+                domain: "HS",
+                topic: "Cố ý trực tiếp vs Vô ý (Điều 10, 11 BLHS)",
+                question: "P đổ thuốc diệt cỏ độc hại vào bình nước uống của vợ với mong muốn vợ chết nhanh. Hành vi này thể hiện hình thức lỗi nào theo BLHS?",
+                options: [
+                    "Lỗi cố ý trực tiếp vì P thấy trước hậu quả chết người và mong muốn hậu quả xảy ra.",
+                    "Lỗi cố ý gián tiếp vì P chỉ bỏ mặc cho hậu quả xảy ra chứ không trực tiếp mong muốn.",
+                    "Lỗi vô ý vì quá tự tin vì P tin rằng vợ sẽ phát hiện mùi lạ và không uống nước.",
+                    "Lỗi vô ý do cẩu thả vì P không lường trước được độc tính của thuốc diệt cỏ."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 10 BLHS 2015: Người phạm tội nhận thức rõ hành vi là nguy hiểm cho xã hội, thấy trước hậu quả và mong muốn hậu quả xảy ra là lỗi cố ý trực tiếp."
+            },
+            {
+                id: "HS20",
+                domain: "HS",
+                topic: "Vô ý vì quá tự tin (Khoản 1 Điều 11 BLHS)",
+                question: "Tài xế xe tải chạy quá tốc độ trên đường trơn trượt, tin chắc tay lái giỏi sẽ phanh kịp trước ngã tư nhưng gây tai nạn chết người. Đây là lỗi gì?",
+                options: [
+                    "Lỗi vô ý vì quá tự tin vì thấy trước hậu quả nhưng tin có thể ngăn ngừa được.",
+                    "Lỗi cố ý gián tiếp vì tài xế chạy quá tốc độ nên có thái độ bỏ mặc hậu quả.",
+                    "Lỗi vô ý do cẩu thả vì tài xế không hề nhận thức được đường trơn nguy hiểm.",
+                    "Sự kiện bất ngờ vì xe bị trượt bánh do trời mưa là yếu tố khách quan ngoài ý muốn."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 11 BLHS 2015: Vô ý vì quá tự tin là trường hợp người phạm tội tuy thấy trước hậu quả nhưng tin chắc hậu quả đó không xảy ra hoặc có thể ngăn ngừa được."
+            },
+            {
+                id: "HS21",
+                domain: "HS",
+                topic: "Vô ý do cẩu thả (Khoản 2 Điều 11 BLHS)",
+                question: "Nhân viên kho để bình gas rò rỉ gần bếp lửa do sơ suất không kiểm tra van khóa dù phải thấy trước nguy cơ, gây cháy nổ. Đây là loại lỗi gì?",
+                options: [
+                    "Lỗi vô ý do cẩu thả vì không thấy trước hậu quả dù buộc phải thấy và có thể thấy.",
+                    "Lỗi vô ý vì quá tự tin vì đã tính toán kỹ khoảng cách an toàn giữa van và lửa.",
+                    "Lỗi cố ý gián tiếp vì biết rõ bình gas rò rỉ nhưng vẫn cố tình để mặc cháy nổ.",
+                    "Không có lỗi vì sự cố rò rỉ van gas là do lỗi kỹ thuật của nhà sản xuất."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 11 BLHS 2015: Vô ý do cẩu thả là không thấy trước hậu quả có thể gây ra, mặc dù phải thấy trước và có thể thấy trước hậu quả đó."
+            },
+            {
+                id: "HS22",
+                domain: "HS",
+                topic: "Sự kiện bất ngờ (Điều 20 BLHS)",
+                question: "Người lái xe tuân thủ đúng luật giao thông, bất ngờ một đứa trẻ lao thẳng từ lùm cây vào gầm xe khiến xe không kịp xử lý gây tai nạn. Đây là gì?",
+                options: [
+                    "Sự kiện bất ngờ nên không có lỗi và không phải chịu trách nhiệm hình sự.",
+                    "Lỗi vô ý do cẩu thả vì lái xe không giảm tốc độ khi đi qua khu vực dân cư.",
+                    "Lỗi vô ý vì quá tự tin vì lái xe đã chủ quan khi không quan sát kỹ lề đường.",
+                    "Tình thế cấp thiết vì lái xe buộc phải giữ vững tay lái để tránh lật xe."
+                ],
+                correct: 0,
+                explanation: "Điều 20 BLHS 2015: Người thực hiện hành vi gây hậu quả nguy hại cho xã hội trong trường hợp không thể thấy trước hoặc không buộc phải thấy trước hậu quả thì không có lỗi."
+            },
+            {
+                id: "HS23",
+                domain: "HS",
+                topic: "Người xúi giục trong đồng phạm (Điều 17 BLHS)",
+                question: "Ông K nhiều lần kích động, hứa thưởng tiền để thanh niên X phóng hỏa đốt nhà anh Y. Trong đồng phạm, ông K giữ vai trò gì?",
+                options: [
+                    "Người xúi giục vì đã kích động, dụ dỗ, thúc đẩy người khác thực hiện tội phạm.",
+                    "Người thực hành vì là người khởi xướng và chi tiền trực tiếp cho vụ phóng hỏa.",
+                    "Người giúp sức vì tạo động lực tinh thần cho người thực hiện hành vi phạm tội.",
+                    "Không phạm tội nếu bản thân ông K không trực tiếp châm lửa đốt căn nhà."
+                ],
+                correct: 0,
+                explanation: "Khoản 3 Điều 17 BLHS 2015: Người xúi giục là người kích động, dụ dỗ, thúc đẩy người khác thực hiện tội phạm."
+            },
+            {
+                id: "HS24",
+                domain: "HS",
+                topic: "Người tổ chức trong đồng phạm (Điều 17 BLHS)",
+                question: "A lên kế hoạch, phân công nhiệm vụ cảnh giới, đột nhập, vận chuyển tài sản và chỉ đạo nhóm 4 người trộm cắp. A là chủ thể nào?",
+                options: [
+                    "Người tổ chức vì chủ mưu, cầm đầu, chỉ huy việc thực hiện tội phạm.",
+                    "Người thực hành vì trực tiếp tham gia cùng nhóm vào quá trình trộm cắp.",
+                    "Người giúp sức vì điều phối các thành viên thực hiện hành vi phạm tội.",
+                    "Người xúi giục vì đã lôi kéo các thành viên khác cùng tham gia vụ án."
+                ],
+                correct: 0,
+                explanation: "Khoản 3 Điều 17 BLHS 2015: Người tổ chức là người chủ mưu, cầm đầu, chỉ huy việc thực hiện tội phạm."
+            },
+            {
+                id: "HS25",
+                domain: "HS",
+                topic: "Tổng hợp hình phạt nhiều tội (Điều 55 BLHS)",
+                question: "Bị cáo phạm 2 tội độc lập: tội thứ nhất bị phạt 04 năm tù, tội thứ hai bị phạt 06 năm tù. Hình phạt chung tối đa áp dụng là bao nhiêu?",
+                options: [
+                    "10 năm tù vì tổng hợp các hình phạt tù có thời hạn không vượt quá 30 năm tù.",
+                    "06 năm tù vì chỉ áp dụng hình phạt của tội nặng nhất trong các tội đã phạm.",
+                    "12 năm tù vì được cộng thêm mức tăng nặng do phạm nhiều tội liên tiếp.",
+                    "08 năm tù vì được giảm bớt một phần hình phạt khi tổng hợp nhiều bản án."
+                ],
+                correct: 0,
+                explanation: "Điều 55 BLHS 2015: Đối với hình phạt tù có thời hạn, hình phạt chung là tổng các hình phạt đã tuyên nhưng không vượt quá 30 năm tù (4 + 6 = 10 năm)."
+            },
+            {
+                id: "HS26",
+                domain: "HS",
+                topic: "Hình phạt tử hình (Điều 40 BLHS)",
+                question: "Theo Điều 40 BLHS 2015 (sửa đổi 2017), đối tượng nào sau đây KHÔNG bị áp dụng hình phạt tử hình khi phạm tội hoặc khi xét xử?",
+                options: [
+                    "Người đủ 75 tuổi trở lên khi phạm tội hoặc khi xét xử, phụ nữ có thai hoặc nuôi con dưới 36 tháng.",
+                    "Người từ đủ 18 tuổi đến dưới 25 tuổi phạm tội đặc biệt nghiêm trọng lần đầu.",
+                    "Người phạm tội tham nhũng có tài sản tham ô đặc biệt lớn nhưng chưa khắc phục.",
+                    "Người bị kết án về tội xâm phạm an ninh quốc gia nhưng có nhân thân xấu."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 và Khoản 3 Điều 40 BLHS 2015 quy định không áp dụng hình phạt tử hình đối với người dưới 18 tuổi khi phạm tội, phụ nữ có thai, phụ nữ đang nuôi con dưới 36 tháng tuổi, hoặc người đủ 75 tuổi trở lên khi phạm tội hoặc khi xét xử."
+            },
+            {
+                id: "HS27",
+                domain: "HS",
+                topic: "Trách nhiệm hình sự pháp nhân (Điều 75 BLHS)",
+                question: "Công ty TNHH X thực hiện hành vi xả chất thải nguy hại trái phép vượt quy chuẩn gây ô nhiễm nghiêm trọng. Pháp nhân có thể chịu gì?",
+                options: [
+                    "Chịu trách nhiệm hình sự theo quy định của BLHS đối với pháp nhân thương mại.",
+                    "Chỉ bị xử phạt vi phạm hành chính vì pháp nhân không có ý thức và tâm lý tội phạm.",
+                    "Mọi thành viên hội đồng quản trị đều phải chịu án tù thay cho pháp nhân đó.",
+                    "Chỉ phải bồi thường thiệt hại dân sự mà không bị áp dụng hình phạt hình sự."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 2 và Điều 75 BLHS 2015 (sửa đổi 2017), pháp nhân thương mại chịu TNHS đối với các tội phạm được quy định cụ thể tại Điều 76 BLHS."
+            },
+            {
+                id: "HS28",
+                domain: "HS",
+                topic: "Hình phạt đối với pháp nhân (Điều 77, 78 BLHS)",
+                question: "Hình phạt nào sau đây là hình phạt chính áp dụng riêng cho pháp nhân thương mại phạm tội theo Điều 77 BLHS 2015?",
+                options: [
+                    "Phạt tiền, đình chỉ hoạt động có thời hạn và đình chỉ hoạt động vĩnh viễn.",
+                    "Cảnh cáo, phạt tiền, cải tạo không giam giữ và trục xuất khỏi lãnh thổ.",
+                    "Tịch thu tài sản, cấm kinh doanh và tước quyền sử dụng giấy phép hoạt động.",
+                    "Phạt tiền, quản chế doanh nghiệp và buộc giải thể ngay lập tức tại tòa."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 77 BLHS 2015 quy định 03 hình phạt chính đối với pháp nhân thương mại: Phạt tiền; Đình chỉ hoạt động có thời hạn; Đình chỉ hoạt động vĩnh viễn."
+            },
+            {
+                id: "HS29",
+                domain: "HS",
+                topic: "Tuổi chịu TNHS người dưới 18 tuổi (Điều 91 BLHS)",
+                question: "Người từ đủ 16 tuổi đến dưới 18 tuổi phạm tội thì nguyên tắc xử lý hình sự đối với họ theo Điều 91 BLHS 2015 là gì?",
+                options: [
+                    "Chịu trách nhiệm hình sự về mọi tội phạm, trừ trường hợp BLHS có quy định khác.",
+                    "Chỉ chịu trách nhiệm hình sự về tội rất nghiêm trọng và đặc biệt nghiêm trọng.",
+                    "Không bị áp dụng hình phạt tù có thời hạn mà chỉ áp dụng biện pháp tư pháp.",
+                    "Mọi tội phạm đều được miễn trách nhiệm hình sự nếu lần đầu phạm tội ít nghiêm trọng."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 12 BLHS 2015 quy định người từ đủ 16 tuổi trở lên phải chịu TNHS về mọi tội phạm, trừ những tội mà BLHS có quy định khác (như một số tội đòi hỏi chủ thể đặc biệt là người đủ 18 tuổi)."
+            },
+            {
+                id: "HS30",
+                domain: "HS",
+                topic: "Mức phạt tù tối đa người dưới 18 tuổi (Điều 101 BLHS)",
+                question: "Người từ đủ 16 tuổi đến dưới 18 tuổi khi phạm tội thì mức phạt tù có thời hạn cao nhất áp dụng đối với họ là bao nhiêu năm?",
+                options: [
+                    "Không quá 18 năm tù nếu tội phạm đó có mức phạt cao nhất là tù chung thân hoặc tử hình.",
+                    "Không quá 12 năm tù đối với mọi tội phạm dù khung hình phạt quy định tù chung thân.",
+                    "Không quá 20 năm tù tương đương mức phạt tù có thời hạn tối đa của người trưởng thành.",
+                    "Không quá 07 năm tù vì pháp luật ưu tiên giáo dục, cải tạo người chưa thành niên."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 101 BLHS 2015: Đối với người từ đủ 16 tuổi đến dưới 18 tuổi khi phạm tội, nếu điều luật được áp dụng quy định hình phạt tù chung thân hoặc tử hình thì mức hình phạt cao nhất áp dụng không quá 18 năm tù."
+            },
+            {
+                id: "HS31",
+                domain: "HS",
+                topic: "Chấp hành án phạt tù của người dưới 18 tuổi (Điều 101 BLHS)",
+                question: "Người từ đủ 14 tuổi đến dưới 16 tuổi khi phạm tội thì mức phạt tù có thời hạn cao nhất áp dụng đối với họ là bao nhiêu năm?",
+                options: [
+                    "Không quá 09 năm tù nếu tội phạm đó có mức phạt cao nhất là tù chung thân hoặc tử hình.",
+                    "Không quá 12 năm tù nếu phạm tội đặc biệt nghiêm trọng có tính chất côn đồ.",
+                    "Không quá 05 năm tù vì luật định giới hạn nghiêm ngặt cho lứa tuổi 14 đến dưới 16.",
+                    "Không quá 15 năm tù nếu gây hậu quả đặc biệt nghiêm trọng đến tính mạng người khác."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 101 BLHS 2015: Đối với người từ đủ 14 tuổi đến dưới 16 tuổi khi phạm tội, nếu điều luật được áp dụng quy định tù chung thân hoặc tử hình thì mức cao nhất áp dụng không quá 09 năm tù."
+            },
+            {
+                id: "HS32",
+                domain: "HS",
+                topic: "Tái phạm và tái phạm nguy hiểm (Điều 53 BLHS)",
+                question: "Tái phạm là trường hợp người đã bị kết án, chưa được xóa án tích mà lại thực hiện hành vi phạm tội do cố ý hoặc phạm tội gì?",
+                options: [
+                    "Phạm tội về tội phạm rất nghiêm trọng hoặc tội phạm đặc biệt nghiêm trọng do vô ý.",
+                    "Phạm tội ít nghiêm trọng do vô ý sau khi đã chấp hành xong hình phạt của bản án cũ.",
+                    "Phạm tội bất kỳ nào xảy ra sau khi bản án trước đã được xóa án tích theo luật định.",
+                    "Phạm tội do vô ý trong mọi khung hình phạt nếu chưa hết thời hạn 05 năm từ án cũ."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 53 BLHS 2015: Tái phạm là trường hợp đã bị kết án, chưa được xóa án tích mà lại thực hiện hành vi phạm tội do cố ý hoặc phạm tội về tội phạm rất nghiêm trọng, tội phạm đặc biệt nghiêm trọng do vô ý."
+            },
+            {
+                id: "HS33",
+                domain: "HS",
+                topic: "Quyết định hình phạt dưới mức thấp nhất (Điều 54 BLHS)",
+                question: "Tòa án có thể quyết định hình phạt dưới mức thấp nhất của khung hình phạt được áp dụng trong trường hợp nào theo Điều 54 BLHS?",
+                options: [
+                    "Khi người phạm tội có ít nhất hai tình tiết giảm nhẹ quy định tại Khoản 1 Điều 51 BLHS.",
+                    "Khi người phạm tội thành khẩn khai báo nhưng không có tình tiết giảm nhẹ nào khác.",
+                    "Khi người phạm tội có nhân thân tốt nhưng đang trong thời gian thử thách án treo.",
+                    "Khi bị hại xin giảm nhẹ hình phạt cho bị cáo dù bị cáo không có tình tiết giảm nhẹ."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 54 BLHS 2015: Tòa án có thể quyết định một hình phạt dưới mức thấp nhất của khung hình phạt được áp dụng nhưng không bắt buộc phải là hình phạt nhẹ hơn liền kề, khi người phạm tội có ít nhất hai tình tiết giảm nhẹ quy định tại khoản 1 Điều 51."
+            },
+            {
+                id: "HS34",
+                domain: "HS",
+                topic: "Miễn trách nhiệm hình sự do chuyển biến tình hình (Điều 29 BLHS)",
+                question: "Người phạm tội có thể được miễn trách nhiệm hình sự khi điều tra, truy tố hoặc xét xử có chuyển biến như thế nào?",
+                options: [
+                    "Do chuyển biến của tình hình mà người phạm tội không còn nguy hiểm cho xã hội nữa.",
+                    "Do gia đình người phạm tội có đóng góp lớn cho hoạt động từ thiện ở địa phương.",
+                    "Do người phạm tội không nhận tội nhưng vụ án kéo dài quá 01 năm chưa xét xử.",
+                    "Do bị hại đã nhận tiền bồi thường nhưng vẫn yêu cầu xử lý nghiêm minh theo luật."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 29 BLHS 2015: Người phạm tội được miễn TNHS khi có căn cứ: Khi tiến hành điều tra, truy tố hoặc xét xử, do chuyển biến của tình hình mà người phạm tội không còn nguy hiểm cho xã hội nữa..."
+            },
+            {
+                id: "HS35",
+                domain: "HS",
+                topic: "Tha tù trước thời hạn có điều kiện (Điều 66 BLHS)",
+                question: "Người đang chấp hành án phạt tù về tội phạm nghiêm trọng, lần đầu phạm tội, cải tạo tốt có thể được xét tha tù trước thời hạn khi nào?",
+                options: [
+                    "Khi đã chấp hành được ít nhất một phần hai mức phạt tù nếu không thuộc diện loại trừ.",
+                    "Khi đã chấp hành được ít nhất một phần ba mức phạt tù ngay sau khi nhập trại.",
+                    "Khi đã chấp hành được ít nhất hai phần ba mức phạt tù dù chưa bồi thường dân sự.",
+                    "Ngay khi có đơn xin tha tù của thân nhân mà không cần xét quá trình cải tạo."
+                ],
+                correct: 0,
+                explanation: "Điểm a Khoản 1 Điều 66 BLHS 2015: Người phạm tội lần đầu, có nhiều tình tiết giảm nhẹ, cải tạo tốt... nếu phạt tù có thời hạn thì đã chấp hành được ít nhất là một phần hai mức phạt tù (không thuộc các trường hợp loại trừ ở khoản 2)."
+            },
+            {
+                id: "HS36",
+                domain: "HS",
+                topic: "Hiệu lực của BLHS theo thời gian (Điều 7 BLHS)",
+                question: "Đạo luật mới quy định một tội phạm mới hoặc hình phạt nặng hơn thì áp dụng đối với hành vi phạm tội xảy ra như thế nào?",
+                options: [
+                    "Chỉ áp dụng đối với hành vi phạm tội thực hiện sau khi đạo luật đó có hiệu lực.",
+                    "Áp dụng hồi tố đối với mọi hành vi phạm tội chưa được đưa ra xét xử sơ thẩm.",
+                    "Áp dụng hồi tố nếu vụ án đang trong giai đoạn điều tra hoặc truy tố của VKS.",
+                    "Áp dụng đối với hành vi phạm tội trong vòng 01 năm trước khi luật có hiệu lực."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 7 BLHS 2015: Điều luật quy định một tội phạm mới, một hình phạt nặng hơn... thì không được áp dụng đối với hành vi phạm tội thực hiện trước khi điều luật đó có hiệu lực thi hành."
+            },
+
+            // ==================== 36 CÂU HỎI LUẬT TỐ TỤNG HÌNH SỰ (TT01 - TT36) ====================
+            {
+                id: "TT01",
+                domain: "TTHS",
+                topic: "Suy đoán vô tội (Điều 13 BLTTHS)",
+                question: "Chứng cứ buộc tội bị cáo còn mơ hồ, không đủ và không thể làm sáng tỏ thì Tòa án phải giải quyết như thế nào theo Điều 13 BLTTHS?",
+                options: [
+                    "Kết luận bị cáo không có tội vì nghĩa vụ chứng minh thuộc cơ quan tiến hành tố tụng.",
+                    "Trả hồ sơ điều tra bổ sung vô thời hạn để buộc bị cáo tự chứng minh sự vô tội.",
+                    "Tuyên bị cáo phạm tội ở mức án nhẹ nhất vì không loại trừ hoàn toàn nghi ngờ.",
+                    "Tạm đình chỉ vụ án và tiếp tục tạm giam bị cáo để thu thập thêm chứng cứ."
+                ],
+                correct: 0,
+                explanation: "Điều 13 BLTTHS 2015 quy định khi không đủ và không thể làm sáng tỏ căn cứ để buộc tội, kết tội thì cơ quan có thẩm quyền tiến hành tố tụng phải kết luận người bị buộc tội không có tội."
+            },
+            {
+                id: "TT02",
+                domain: "TTHS",
+                topic: "Giữ người khẩn cấp (Điều 110 BLTTHS)",
+                question: "Phát hiện đối tượng vừa lừa đảo và chuẩn bị ra sân bay trốn ra nước ngoài, ai có thẩm quyền ra lệnh giữ người trong trường hợp khẩn cấp?",
+                options: [
+                    "Thủ trưởng, Phó Thủ trưởng Cơ quan điều tra các cấp và báo ngay cho Viện kiểm sát.",
+                    "Chánh án, Phó Chánh án Tòa án nhân dân các cấp trước khi khởi tố vụ án hình sự.",
+                    "Bất kỳ công dân nào phát hiện đều có quyền tự ra lệnh giữ người khẩn cấp 24 giờ.",
+                    "Viện trưởng Viện kiểm sát ra lệnh giữ và tự mình tổ chức truy bắt tại sân bay."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 110 BLTTHS 2015 quy định Thủ trưởng, Phó Thủ trưởng Cơ quan điều tra các cấp (cùng một số chức danh đặc thù khác) có thẩm quyền ra lệnh giữ người khẩn cấp."
+            },
+            {
+                id: "TT03",
+                domain: "TTHS",
+                topic: "Tạm giữ và Tạm giam (Điều 117, 119 BLTTHS)",
+                question: "Sự khác nhau cơ bản về đối tượng áp dụng giữa 'Tạm giữ' (Điều 117) và 'Tạm giam' (Điều 119) theo BLTTHS 2015 là gì?",
+                options: [
+                    "Tạm giữ áp dụng với người bị giữ khẩn cấp, bắt quả tang, tự thú; tạm giam cho bị can, bị cáo.",
+                    "Tạm giữ chỉ áp dụng với người phạm tội ít nghiêm trọng; tạm giam cho mọi tội có tổ chức.",
+                    "Tạm giữ do Tòa án quyết định khi xét xử; tạm giam do Cơ quan điều tra tự quyết định.",
+                    "Tạm giữ tối đa 02 tháng có thể gia hạn; tạm giam tối đa 09 ngày kể từ khi nhận người."
+                ],
+                correct: 0,
+                explanation: "Tạm giữ áp dụng đối với người chưa bị khởi tố bị can (giữ khẩn cấp, bắt quả tang, tự thú, đầu thú, truy nã); tạm giam áp dụng đối với bị can, bị cáo theo quy định tại Điều 119 BLTTHS 2015."
+            },
+            {
+                id: "TT04",
+                domain: "TTHS",
+                topic: "Giai đoạn Truy tố (Điều 236 BLTTHS)",
+                question: "Sau khi kết thúc điều tra và nhận hồ sơ từ Cơ quan điều tra, cơ quan nào có thẩm quyền quyết định truy tố bị can bằng cáo trạng?",
+                options: [
+                    "Viện kiểm sát nhân dân có thẩm quyền thực hành quyền công tố và kiểm sát điều tra.",
+                    "Cơ quan cảnh sát điều tra có thẩm quyền ban hành bản cáo trạng đưa ra xét xử.",
+                    "Tòa án nhân dân sơ thẩm ban hành cáo trạng sau khi thụ lý hồ sơ từ điều tra.",
+                    "Cơ quan thi hành án hình sự thẩm định hồ sơ và quyết định truy tố bị can."
+                ],
+                correct: 0,
+                explanation: "Theo BLTTHS 2015, giai đoạn truy tố thuộc thẩm quyền của Viện kiểm sát nhân dân thông qua việc ra quyết định truy tố bị can trước Tòa án bằng bản cáo trạng."
+            },
+            {
+                id: "TT05",
+                domain: "TTHS",
+                topic: "Chỉ định người bào chữa (Điều 76 BLTTHS)",
+                question: "Bị can bị khởi tố về tội có khung phạt cao nhất là tử hình nhưng không mời luật sư. Cơ quan tiến hành tố tụng phải xử lý thế nào?",
+                options: [
+                    "Phải chỉ định người bào chữa cho bị can vì khung hình phạt cao nhất là tử hình.",
+                    "Vẫn tiến hành điều tra, truy tố, xét xử bình thường vì mời luật sư là tự nguyện.",
+                    "Chỉ chỉ định nếu bị can dưới 18 tuổi hoặc có nhược điểm thể chất, tâm thần.",
+                    "Tạm đình chỉ vụ án cho đến khi gia đình bị can tự thuê được người bào chữa."
+                ],
+                correct: 0,
+                explanation: "Điểm a Khoản 1 Điều 76 BLTTHS 2015 quy định phải chỉ định người bào chữa nếu tội bị khởi tố có mức cao nhất của khung hình phạt là 20 năm tù, tù chung thân, tử hình."
+            },
+            {
+                id: "TT06",
+                domain: "TTHS",
+                topic: "Khởi tố theo yêu cầu bị hại (Điều 155 BLTTHS)",
+                question: "Sau khi khởi tố vụ án theo yêu cầu bị hại đối với tội thuộc Điều 155 BLTTHS, bị hại tự nguyện rút yêu cầu không bị ép buộc thì sao?",
+                options: [
+                    "Vụ án phải được đình chỉ ngay vì người yêu cầu khởi tố đã tự nguyện rút yêu cầu.",
+                    "Vụ án vẫn tiếp tục giải quyết vì khi đã khởi tố thì quyền thuộc về Nhà nước.",
+                    "Chỉ đình chỉ nếu bị cáo bồi thường gấp đôi và VKS tối cao phê chuẩn văn bản.",
+                    "Tạm đình chỉ 06 tháng để theo dõi việc cải tạo trước khi tuyên miễn TNHS."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 155 BLTTHS 2015: Trường hợp người đã yêu cầu khởi tố rút yêu cầu thì vụ án phải được đình chỉ, trừ trường hợp bị ép buộc, cưỡng bức."
+            },
+            {
+                id: "TT07",
+                domain: "TTHS",
+                topic: "Nguyên tắc không làm xấu đi tình trạng (Điều 357 BLTTHS)",
+                question: "Chỉ có bị cáo kháng cáo xin giảm nhẹ hình phạt, không có kháng nghị tăng nặng. Tòa phúc thẩm thấy án nhẹ có được tăng án không?",
+                options: [
+                    "Không được sửa bản án sơ thẩm theo hướng tăng nặng hình phạt đối với bị cáo.",
+                    "Được sửa bản án sơ thẩm theo hướng tăng nặng để bảo đảm tính nghiêm minh.",
+                    "Phải hủy bản án sơ thẩm và đình chỉ vụ án để trả tự do ngay cho bị cáo.",
+                    "Được áp dụng thêm hình phạt bổ sung nặng hơn nhưng giữ nguyên mức án tù."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 357 BLTTHS 2015, nếu chỉ có kháng cáo của bị cáo theo hướng giảm nhẹ mà không có kháng cáo/kháng nghị tăng nặng thì Tòa phúc thẩm không được tăng nặng hình phạt."
+            },
+            {
+                id: "TT08",
+                domain: "TTHS",
+                topic: "Thời hạn tạm giữ (Điều 118 BLTTHS)",
+                question: "Theo Khoản 1 Điều 118 BLTTHS 2015, thời hạn tạm giữ thông thường không quá bao nhiêu ngày kể từ khi nhận người bị giữ?",
+                options: [
+                    "Không quá 03 ngày kể từ ngày cơ quan điều tra nhận người bị giữ hoặc giải tới.",
+                    "Không quá 05 ngày kể từ ngày cơ quan điều tra ra quyết định tạm giữ.",
+                    "Không quá 07 ngày kể từ ngày người bị giữ bị đưa về trụ sở công an.",
+                    "Không quá 10 ngày kể từ ngày có lệnh giữ người trong trường hợp khẩn cấp."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 118 BLTTHS 2015: Thời hạn tạm giữ không quá 03 ngày kể từ ngày cơ quan điều tra nhận người bị giữ, nhận người bị bắt hoặc giải người bị giữ, bị bắt đến."
+            },
+            {
+                id: "TT09",
+                domain: "TTHS",
+                topic: "Gia hạn tạm giữ (Điều 118 BLTTHS)",
+                question: "Trong trường hợp cần thiết, thời hạn tạm giữ có thể được gia hạn tối đa bao nhiêu lần và mỗi lần không quá bao lâu?",
+                options: [
+                    "Gia hạn tối đa 02 lần, mỗi lần không quá 03 ngày và phải được VKS phê chuẩn.",
+                    "Gia hạn tối đa 01 lần không quá 05 ngày do Thủ trưởng CQĐT tự quyết định.",
+                    "Gia hạn tối đa 03 lần, mỗi lần không quá 03 ngày do Chánh án phê chuẩn.",
+                    "Gia hạn tối đa 02 lần, mỗi lần không quá 07 ngày nếu vụ án phức tạp."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 và Khoản 3 Điều 118 BLTTHS 2015: Trường hợp cần thiết có thể gia hạn tạm giữ nhưng không quá 02 lần, mỗi lần không quá 03 ngày và phải được Viện kiểm sát cùng cấp phê chuẩn."
+            },
+            {
+                id: "TT10",
+                domain: "TTHS",
+                topic: "Cơ quan có thẩm quyền điều tra (Điều 163 BLTTHS)",
+                question: "Theo Điều 163 BLTTHS 2015, cơ quan nào sau đây KHÔNG thuộc hệ thống Cơ quan điều tra trong tố tụng hình sự?",
+                options: [
+                    "Thanh tra nhân dân cấp xã, phường, thị trấn nơi xảy ra vụ việc có dấu hiệu tội phạm.",
+                    "Cơ quan điều tra của Công an nhân dân các cấp và Bộ Công an.",
+                    "Cơ quan điều tra trong Quân đội nhân dân các cấp và Bộ Quốc phòng.",
+                    "Cơ quan điều tra của Viện kiểm sát nhân dân tối cao và VKS quân sự trung ương."
+                ],
+                correct: 0,
+                explanation: "Điều 163 BLTTHS 2015 quy định Cơ quan điều tra gồm Cơ quan điều tra của Công an nhân dân, Quân đội nhân dân và Cơ quan điều tra của Viện kiểm sát nhân dân tối cao; Thanh tra nhân dân không phải Cơ quan điều tra."
+            },
+            {
+                id: "TT11",
+                domain: "TTHS",
+                topic: "Thẩm quyền của CQĐT Viện kiểm sát (Khoản 2 Điều 163 BLTTHS)",
+                question: "Cơ quan điều tra của Viện kiểm sát nhân dân tối cao điều tra tội phạm nào theo Điều 163 BLTTHS 2015?",
+                options: [
+                    "Một số tội xâm phạm hoạt động tư pháp mà người phạm tội là cán bộ tư pháp.",
+                    "Mọi tội phạm xâm phạm trật tự an toàn giao thông xảy ra trên đường bộ.",
+                    "Tất cả tội phạm tham nhũng, chức vụ xảy ra tại doanh nghiệp nhà nước.",
+                    "Tội phạm ma túy có tính chất xuyên quốc gia do lực lượng biên phòng bắt giữ."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 163 BLTTHS 2015 quy định Cơ quan điều tra VKSND tối cao điều tra một số tội xâm phạm hoạt động tư pháp, tham nhũng, chức vụ xảy ra trong hoạt động tư pháp mà người phạm tội là cán bộ, công chức thuộc cơ quan tư pháp, VKS, Tòa án, thi hành án..."
+            },
+            {
+                id: "TT12",
+                domain: "TTHS",
+                topic: "Căn cứ ra quyết định khởi tố vụ án (Điều 143 BLTTHS)",
+                question: "Cơ quan có thẩm quyền chỉ được ra quyết định khởi tố vụ án hình sự khi nào theo Điều 143 BLTTHS 2015?",
+                options: [
+                    "Khi đã xác định có dấu hiệu tội phạm trên cơ sở những nguồn tin do luật định.",
+                    "Khi có đơn tố giác của công dân dù chưa kiểm tra, xác minh dấu hiệu tội phạm.",
+                    "Khi nghi ngờ có hành vi vi phạm pháp luật hành chính gây bức xúc dư luận.",
+                    "Khi bị hại yêu cầu khởi tố dù hành vi không có dấu hiệu cấu thành tội phạm."
+                ],
+                correct: 0,
+                explanation: "Điều 143 BLTTHS 2015: Chỉ được khởi tố vụ án hình sự khi đã xác định có dấu hiệu tội phạm dựa trên các nguồn tin như tố giác của cá nhân, tin báo của cơ quan/tổ chức, kiến nghị khởi tố, người phạm tội tự thú..."
+            },
+            {
+                id: "TT13",
+                domain: "TTHS",
+                topic: "Thời hạn giải quyết tố giác, tin báo (Điều 147 BLTTHS)",
+                question: "Theo Khoản 2 Điều 147 BLTTHS 2015, thời hạn giải quyết tố giác, tin báo về tội phạm, kiến nghị khởi tố tối đa là bao lâu?",
+                options: [
+                    "Không quá 20 ngày; vụ việc phức tạp hoặc ở xa có thể kéo dài nhưng không quá 02 tháng.",
+                    "Không quá 10 ngày kể từ ngày tiếp nhận và không được phép kéo dài thêm.",
+                    "Không quá 30 ngày kể từ ngày tiếp nhận và có thể kéo dài tối đa 06 tháng.",
+                    "Không quá 15 ngày kể từ ngày tiếp nhận và chỉ gia hạn khi có ý kiến Tòa án."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 147 BLTTHS 2015: Trong thời hạn 20 ngày kể từ ngày nhận được tố giác, tin báo, kiến nghị khởi tố, Cơ quan điều tra giải quyết; trường hợp phức tạp hoặc đi lại xa xôi có thể kéo dài nhưng không quá 02 tháng."
+            },
+            {
+                id: "TT14",
+                domain: "TTHS",
+                topic: "Không khởi tố vụ án hình sự (Điều 157 BLTTHS)",
+                question: "Người thực hiện hành vi nguy hiểm cho xã hội đã chết thì cơ quan có thẩm quyền xử lý thế nào theo Điều 157 BLTTHS?",
+                options: [
+                    "Không khởi tố vụ án hình sự, trừ trường hợp cần tái thẩm đối với người khác.",
+                    "Vẫn khởi tố vụ án và xét xử vắng mặt để tuyên bố hành vi đó là phạm tội.",
+                    "Chuyển hồ sơ cho gia đình người đã chết để tiếp tục bào chữa minh oan.",
+                    "Tạm đình chỉ điều tra trong thời hạn 01 năm rồi mới quyết định khởi tố."
+                ],
+                correct: 0,
+                explanation: "Khoản 7 Điều 157 BLTTHS 2015: Không được khởi tố vụ án hình sự khi có căn cứ người mà hành vi bị nghi là tội phạm đã chết, trừ trường hợp cần tái thẩm đối với người khác."
+            },
+            {
+                id: "TT15",
+                domain: "TTHS",
+                topic: "Hết thời hiệu truy cứu TNHS (Điều 157 BLTTHS)",
+                question: "Nếu thời hiệu truy cứu trách nhiệm hình sự đã hết thì cơ quan có thẩm quyền phải xử lý thế nào theo Điều 157 BLTTHS?",
+                options: [
+                    "Không khởi tố vụ án hình sự, trừ trường hợp người đó không đồng ý đình chỉ.",
+                    "Vẫn khởi tố vụ án và đưa ra xét xử để rút kinh nghiệm chung cho xã hội.",
+                    "Áp dụng biện pháp xử phạt vi phạm hành chính thay thế cho mọi tội phạm.",
+                    "Chuyển hồ sơ sang Viện kiểm sát cấp cao xin ý kiến quyết định đặc cách."
+                ],
+                correct: 0,
+                explanation: "Khoản 6 Điều 157 BLTTHS 2015: Không khởi tố vụ án khi thời hiệu truy cứu TNHS đã hết (trừ trường hợp quy định tại Điều 28 BLHS về không áp dụng thời hiệu với một số tội đặc biệt)."
+            },
+            {
+                id: "TT16",
+                domain: "TTHS",
+                topic: "Tạm hoãn xuất cảnh (Điều 124 BLTTHS)",
+                question: "Biện pháp tạm hoãn xuất cảnh theo Điều 124 BLTTHS 2015 có thể được áp dụng đối với ai để bảo đảm giải quyết vụ án?",
+                options: [
+                    "Người bị tố giác, bị kiến nghị khởi tố qua kiểm tra, xác minh có căn cứ bị tạm giam.",
+                    "Mọi nhân chứng trong vụ án hình sự ngay cả khi không có dấu hiệu bỏ trốn.",
+                    "Người thân thích của bị can để ngăn chặn việc tẩu tán tài sản ra nước ngoài.",
+                    "Người đã chấp hành xong bản án và đang trong thời gian chờ xóa án tích."
+                ],
+                correct: 0,
+                explanation: "Điều 124 BLTTHS 2015 quy định tạm hoãn xuất cảnh có thể áp dụng đối với người bị tố giác, bị kiến nghị khởi tố qua kiểm tra, xác minh có căn cứ bị tạm giam; bị can, bị cáo..."
+            },
+            {
+                id: "TT17",
+                domain: "TTHS",
+                topic: "Bảo lĩnh (Điều 121 BLTTHS)",
+                question: "Theo Điều 121 BLTTHS 2015, điều kiện để cá nhân nhận bảo lĩnh cho bị can, bị cáo là gì?",
+                options: [
+                    "Là người đủ 18 tuổi trở lên, nhân thân tốt, nghiêm chỉnh chấp hành pháp luật, có thu nhập ổn định.",
+                    "Là người có quan hệ họ hàng ruột thịt và có mức thu nhập cao hơn bị can gấp ba lần.",
+                    "Là luật sư bào chữa cho bị can và cam kết nộp phạt thay nếu bị can bỏ trốn.",
+                    "Là cán bộ công chức đang công tác tại địa phương nơi xảy ra hành vi phạm tội."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 121 BLTTHS 2015 quy định cá nhân nhận bảo lĩnh phải là người đủ 18 tuổi trở lên, có nhân thân tốt, nghiêm chỉnh chấp hành pháp luật, có thu nhập ổn định và có điều kiện quản lý người được bảo lĩnh."
+            },
+            {
+                id: "TT18",
+                domain: "TTHS",
+                topic: "Đặt tiền để bảo đảm (Điều 122 BLTTHS)",
+                question: "Căn cứ vào tính chất, mức độ nguy hiểm cho xã hội của hành vi, nhân thân và tình trạng tài sản, ai có quyền quyết định đặt tiền?",
+                options: [
+                    "Cơ quan điều tra, Viện kiểm sát, Tòa án quyết định đặt tiền (và VKS phê chuẩn nếu do CQĐT).",
+                    "Chỉ có Tòa án nhân dân mới có quyền quyết định cho đặt tiền để bảo đảm.",
+                    "Chỉ có Cơ quan điều tra mới có quyền quyết định mà không cần VKS phê chuẩn.",
+                    "Người bào chữa và gia đình bị can tự thỏa thuận mức tiền rồi nộp cho công an."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 và Khoản 3 Điều 122 BLTTHS 2015: Cơ quan điều tra, Viện kiểm sát, Tòa án có thể quyết định cho bị can, bị cáo hoặc người thân thích đặt tiền; quyết định của CQĐT phải được VKS cùng cấp phê chuẩn trước khi thi hành."
+            },
+            {
+                id: "TT19",
+                domain: "TTHS",
+                topic: "Chứng cứ trong TTHS (Điều 86 BLTTHS)",
+                question: "Theo Điều 86 BLTTHS 2015, chứng cứ là gì trong quá trình giải quyết vụ án hình sự?",
+                options: [
+                    "Những gì có thật, được thu thập theo trình tự, thủ tục do BLTTHS quy định và dùng làm căn cứ.",
+                    "Mọi thông tin, lời đồn đại hoặc phỏng đoán của người tham gia tố tụng về vụ án.",
+                    "Chỉ bao gồm lời khai nhận tội của bị can tại cơ quan điều tra có ghi âm.",
+                    "Những tài liệu do bị hại tự thu thập bằng mọi cách không cần theo thủ tục luật."
+                ],
+                correct: 0,
+                explanation: "Điều 86 BLTTHS 2015: Chứng cứ là những gì có thật, được thu thập theo trình tự, thủ tục do Bộ luật này quy định, được dùng làm căn cứ để xác định có hay không có hành vi phạm tội, người thực hiện hành vi phạm tội..."
+            },
+            {
+                id: "TT20",
+                domain: "TTHS",
+                topic: "Nguồn chứng cứ (Điều 87 BLTTHS)",
+                question: "Theo Điều 87 BLTTHS 2015, yếu tố nào sau đây KHÔNG được coi là nguồn chứng cứ hợp pháp?",
+                options: [
+                    "Tin đồn truyền miệng trên mạng xã hội chưa được kiểm chứng, thu thập theo luật.",
+                    "Vật chứng, lời khai, dữ liệu điện tử được thu thập đúng trình tự tố tụng.",
+                    "Kết luận giám định, kết luận định giá tài sản theo quy định pháp luật.",
+                    "Biên bản trong hoạt động khởi tố, điều tra, truy tố, xét xử, thi hành án."
+                ],
+                correct: 0,
+                explanation: "Điều 87 BLTTHS 2015 liệt kê các nguồn chứng cứ gồm vật chứng, lời khai, dữ liệu điện tử, kết luận giám định, định giá tài sản, biên bản tố tụng, kết quả thực hiện ủy thác tư pháp và tài liệu, đồ vật khác."
+            },
+            {
+                id: "TT21",
+                domain: "TTHS",
+                topic: "Thẩm quyền xét xử sơ thẩm (Điều 268 BLTTHS)",
+                question: "Theo quy định chung tại Điều 268 BLTTHS 2015, Tòa án nhân dân cấp huyện xét xử sơ thẩm những vụ án hình sự nào?",
+                options: [
+                    "Vụ án về tội ít nghiêm trọng, nghiêm trọng, rất nghiêm trọng (trừ một số tội loại trừ).",
+                    "Mọi vụ án hình sự xảy ra trên địa bàn huyện không phân biệt mức độ tội phạm.",
+                    "Chỉ xét xử các vụ án về tội ít nghiêm trọng có mức phạt tù không quá 03 năm.",
+                    "Chỉ xét xử các vụ án khi bị cáo tự nguyện nhận tội tại phiên tòa sơ thẩm."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 268 BLTTHS 2015: Tòa án nhân dân cấp huyện xét xử sơ thẩm những vụ án hình sự về tội phạm ít nghiêm trọng, tội phạm nghiêm trọng và tội phạm rất nghiêm trọng, trừ một số tội phạm quy định tại điểm a, b, c khoản này thuộc thẩm quyền Tòa cấp tỉnh."
+            },
+            {
+                id: "TT22",
+                domain: "TTHS",
+                topic: "Thẩm quyền Tòa án cấp tỉnh (Khoản 2 Điều 268 BLTTHS)",
+                question: "Tòa án nhân dân cấp tỉnh xét xử sơ thẩm vụ án hình sự nào sau đây theo Khoản 2 Điều 268 BLTTHS 2015?",
+                options: [
+                    "Vụ án về các tội phạm đặc biệt nghiêm trọng hoặc phạm tội ở nước ngoài.",
+                    "Mọi vụ án trộm cắp tài sản có giá trị trên 10 triệu đồng trên địa bàn.",
+                    "Tất cả vụ án có người bào chữa là luật sư tham gia bảo vệ cho bị cáo.",
+                    "Các vụ án về tội phạm ít nghiêm trọng có bị hại là người nước ngoài."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 268 BLTTHS 2015: Tòa án nhân dân cấp tỉnh xét xử sơ thẩm vụ án về các tội phạm không thuộc thẩm quyền của Tòa án cấp huyện (như tội đặc biệt nghiêm trọng, tội xâm phạm an ninh quốc gia, tội phạm ở nước ngoài...)."
+            },
+            {
+                id: "TT23",
+                domain: "TTHS",
+                topic: "Thành phần Hội đồng xét xử sơ thẩm (Điều 254 BLTTHS)",
+                question: "Hội đồng xét xử sơ thẩm vụ án hình sự thông thường gồm những ai theo Khoản 1 Điều 254 BLTTHS 2015?",
+                options: [
+                    "Gồm một Thẩm phán và hai Hội thẩm nhân dân (hoặc Thẩm phán quân sự và Hội thẩm).",
+                    "Gồm hai Thẩm phán và một Hội thẩm nhân dân do Chánh án phân công.",
+                    "Gồm ba Thẩm phán chuyên trách và một Kiểm sát viên thực hành quyền công tố.",
+                    "Gồm một Thẩm phán độc quyền xét xử nếu vụ án thuộc loại ít nghiêm trọng."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 254 BLTTHS 2015: Hội đồng xét xử sơ thẩm gồm một Thẩm phán và hai Hội thẩm; vụ án có tính chất nghiêm trọng, phức tạp có thể gồm hai Thẩm phán và ba Hội thẩm."
+            },
+            {
+                id: "TT24",
+                domain: "TTHS",
+                topic: "Thời hạn kháng cáo bản án sơ thẩm (Điều 333 BLTTHS)",
+                question: "Theo Khoản 1 Điều 333 BLTTHS 2015, thời hạn kháng cáo đối với bản án sơ thẩm là bao nhiêu ngày kể từ ngày tuyên án?",
+                options: [
+                    "Thời hạn kháng cáo là 15 ngày kể từ ngày tuyên án (hoặc kể từ ngày giao/niêm yết).",
+                    "Thời hạn kháng cáo là 07 ngày kể từ ngày bản án sơ thẩm có hiệu lực pháp luật.",
+                    "Thời hạn kháng cáo là 10 ngày kể từ ngày bị cáo nhận được bản sao bản án.",
+                    "Thời hạn kháng cáo là 30 ngày kể từ ngày kết thúc phiên tòa xét xử sơ thẩm."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 333 BLTTHS 2015: Thời hạn kháng cáo đối với bản án sơ thẩm là 15 ngày kể từ ngày tuyên án; đối với bị cáo, đương sự vắng mặt tại phiên tòa thì tính từ ngày giao bản án hoặc ngày niêm yết."
+            },
+            {
+                id: "TT25",
+                domain: "TTHS",
+                topic: "Thời hạn kháng nghị phúc thẩm của VKS (Điều 334 BLTTHS)",
+                question: "Theo Khoản 1 Điều 334 BLTTHS 2015, thời hạn kháng nghị của Viện kiểm sát cùng cấp đối với bản án sơ thẩm là bao lâu?",
+                options: [
+                    "Thời hạn kháng nghị của Viện kiểm sát cùng cấp là 15 ngày kể từ ngày tuyên án.",
+                    "Thời hạn kháng nghị của Viện kiểm sát cùng cấp là 10 ngày kể từ ngày tuyên án.",
+                    "Thời hạn kháng nghị của Viện kiểm sát cùng cấp là 20 ngày kể từ ngày tuyên án.",
+                    "Thời hạn kháng nghị của Viện kiểm sát cùng cấp là 30 ngày kể từ ngày tuyên án."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 334 BLTTHS 2015: Thời hạn kháng nghị của Viện kiểm sát cùng cấp là 15 ngày, của Viện kiểm sát cấp trên trực tiếp là 30 ngày kể từ ngày tuyên án."
+            },
+            {
+                id: "TT26",
+                domain: "TTHS",
+                topic: "Tạm đình chỉ điều tra (Điều 229 BLTTHS)",
+                question: "Cơ quan điều tra ra quyết định tạm đình chỉ điều tra khi nào theo Điều 229 BLTTHS 2015?",
+                options: [
+                    "Khi chưa xác định được bị can hoặc không biết rõ bị can đang ở đâu nhưng hết hạn điều tra.",
+                    "Khi chứng minh được hành vi không cấu thành tội phạm hoặc đã hết thời hiệu truy cứu.",
+                    "Khi người bị hại rút đơn yêu cầu khởi tố đối với vụ án khởi tố theo yêu cầu.",
+                    "Khi người thực hiện hành vi nguy hiểm cho xã hội đã chết theo xác nhận y tế."
+                ],
+                correct: 0,
+                explanation: "Điều 229 BLTTHS 2015 quy định tạm đình chỉ điều tra khi chưa xác định được bị can hoặc không biết rõ bị can đang ở đâu (đã hết hạn điều tra), có kết luận giám định nhưng chưa có kết quả hoặc lý do khách quan bất khả kháng khác."
+            },
+            {
+                id: "TT27",
+                domain: "TTHS",
+                topic: "Đình chỉ điều tra (Điều 230 BLTTHS)",
+                question: "Cơ quan điều tra ra quyết định đình chỉ điều tra khi thuộc trường hợp nào theo Điều 230 BLTTHS 2015?",
+                options: [
+                    "Khi có một trong các căn cứ quy định tại Điều 157 hoặc Khoản 2 Điều 16 BLHS.",
+                    "Khi đang chờ kết quả giám định pháp y của cơ quan chuyên môn chưa gửi về.",
+                    "Khi bị can bỏ trốn nhưng chưa hết thời hạn điều tra vụ án hình sự theo luật.",
+                    "Khi cần tiếp tục làm rõ thêm một số tình tiết nhưng chưa đủ chứng cứ kết luận."
+                ],
+                correct: 0,
+                explanation: "Điều 230 BLTTHS 2015: Cơ quan điều tra ra quyết định đình chỉ điều tra khi có một trong các căn cứ quy định tại khoản 2 Điều 16 của BLHS hoặc Điều 157 của BLTTHS (như không có sự việc phạm tội, không cấu thành tội phạm, hết thời hiệu...)."
+            },
+            {
+                id: "TT28",
+                domain: "TTHS",
+                topic: "Quyền im lặng / Không buộc tự buộc tội (Điều 13, 60 BLTTHS)",
+                question: "Theo nguyên tắc tố tụng hình sự hiện hành, bị can có quyền nào liên quan đến việc khai báo trong quá trình điều tra?",
+                options: [
+                    "Có quyền trình bày lời khai, trình bày ý kiến nhưng không buộc phải đưa ra lời buộc tội mình.",
+                    "Bắt buộc phải khai báo đầy đủ mọi hành vi liên quan để phục vụ quá trình điều tra.",
+                    "Không có quyền im lặng nếu đã được mời luật sư bào chữa tham gia hỏi cung.",
+                    "Chỉ được khai báo khi có mặt Kiểm sát viên kiểm sát trực tiếp buổi lấy lời khai."
+                ],
+                correct: 0,
+                explanation: "Điểm d Khoản 2 Điều 60 BLTTHS 2015 quy định bị can có quyền trình bày lời khai, trình bày ý kiến, không buộc phải đưa ra lời buộc tội chính mình hoặc nhận mình có tội."
+            },
+            {
+                id: "TT29",
+                domain: "TTHS",
+                topic: "Thời hạn điều tra tội ít nghiêm trọng (Điều 172 BLTTHS)",
+                question: "Theo Khoản 1 Điều 172 BLTTHS 2015, thời hạn điều tra đối với tội phạm ít nghiêm trọng là bao lâu kể từ khi khởi tố vụ án?",
+                options: [
+                    "Không quá 02 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 01 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 03 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 04 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra."
+                ],
+                correct: 0,
+                explanation: "Điểm a Khoản 1 Điều 172 BLTTHS 2015: Thời hạn điều tra vụ án hình sự là không quá 02 tháng đối với tội phạm ít nghiêm trọng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra."
+            },
+            {
+                id: "TT30",
+                domain: "TTHS",
+                topic: "Thời hạn điều tra tội nghiêm trọng (Điều 172 BLTTHS)",
+                question: "Theo Điểm b Khoản 1 Điều 172 BLTTHS 2015, thời hạn điều tra đối với tội phạm nghiêm trọng là bao lâu?",
+                options: [
+                    "Không quá 03 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 02 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 04 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 06 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra."
+                ],
+                correct: 0,
+                explanation: "Điểm b Khoản 1 Điều 172 BLTTHS 2015: Thời hạn điều tra không quá 03 tháng đối với tội phạm nghiêm trọng kể từ khi khởi tố vụ án."
+            },
+            {
+                id: "TT31",
+                domain: "TTHS",
+                topic: "Thời hạn điều tra tội rất nghiêm trọng (Điều 172 BLTTHS)",
+                question: "Theo Điểm c Khoản 1 Điều 172 BLTTHS 2015, thời hạn điều tra đối với tội phạm rất nghiêm trọng là bao lâu?",
+                options: [
+                    "Không quá 04 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 03 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 06 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 08 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra."
+                ],
+                correct: 0,
+                explanation: "Điểm c Khoản 1 Điều 172 BLTTHS 2015: Thời hạn điều tra không quá 04 tháng đối với tội phạm rất nghiêm trọng kể từ khi khởi tố vụ án."
+            },
+            {
+                id: "TT32",
+                domain: "TTHS",
+                topic: "Thời hạn điều tra tội đặc biệt nghiêm trọng (Điều 172 BLTTHS)",
+                question: "Theo Điểm d Khoản 1 Điều 172 BLTTHS 2015, thời hạn điều tra đối với tội phạm đặc biệt nghiêm trọng là bao lâu?",
+                options: [
+                    "Không quá 06 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra (có thể gia hạn).",
+                    "Không quá 04 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 09 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra.",
+                    "Không quá 12 tháng kể từ khi khởi tố vụ án cho đến khi kết thúc điều tra."
+                ],
+                correct: 0,
+                explanation: "Điểm d Khoản 1 Điều 172 BLTTHS 2015: Thời hạn điều tra không quá 06 tháng đối với tội phạm đặc biệt nghiêm trọng kể từ khi khởi tố vụ án."
+            },
+            {
+                id: "TT33",
+                domain: "TTHS",
+                topic: "Người có quyền kháng cáo (Điều 331 BLTTHS)",
+                question: "Theo Điều 331 BLTTHS 2015, chủ thể nào sau đây có quyền kháng cáo bản án hoặc quyết định sơ thẩm của Tòa án?",
+                options: [
+                    "Bị cáo, bị hại, người đại diện của họ; nguyên đơn dân sự, bị đơn dân sự và quyền lợi liên quan.",
+                    "Chỉ có bị cáo và người bào chữa của bị cáo mới có quyền kháng cáo bản án sơ thẩm.",
+                    "Mọi công dân tham dự phiên tòa nếu thấy bản án chưa thỏa đáng về mặt đạo đức.",
+                    "Chỉ có bị hại và Viện kiểm sát mới có quyền kháng cáo đối với phần hình phạt."
+                ],
+                correct: 0,
+                explanation: "Điều 331 BLTTHS 2015 quy định người có quyền kháng cáo gồm bị cáo, bị hại, người đại diện của họ; nguyên đơn dân sự, bị đơn dân sự, người có quyền lợi, nghĩa vụ liên quan đến vụ án..."
+            },
+            {
+                id: "TT34",
+                domain: "TTHS",
+                topic: "Bắt người phạm tội quả tang (Điều 112 BLTTHS)",
+                question: "Khi bắt người đang thực hiện tội phạm hoặc ngay sau khi thực hiện tội phạm mà bị phát hiện thì ai có quyền bắt?",
+                options: [
+                    "Bất kỳ người nào cũng có quyền bắt và giải ngay đến cơ quan công an, VKS hoặc UBND gần nhất.",
+                    "Chỉ có lực lượng cảnh sát hình sự hoặc lực lượng kiểm lâm mới có quyền bắt giữ.",
+                    "Chỉ có chủ sở hữu tài sản bị xâm hại mới có quyền bắt giữ người phạm tội quả tang.",
+                    "Phải có lệnh bắt của Viện kiểm sát nhân dân trước khi tiến hành bắt người quả tang."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 112 BLTTHS 2015: Đối với người đang thực hiện tội phạm hoặc ngay sau khi thực hiện tội phạm mà bị phát hiện hoặc bị đuổi bắt, thì bất kỳ người nào cũng có quyền bắt và giải ngay đến cơ quan công an, VKS hoặc UBND nơi gần nhất."
+            },
+            {
+                id: "TT35",
+                domain: "TTHS",
+                topic: "Thủ tục giám đốc thẩm (Điều 370 BLTTHS)",
+                question: "Giám đốc thẩm là xét lại bản án, quyết định của Tòa án đã có hiệu lực pháp luật bị kháng nghị vì lý do gì?",
+                options: [
+                    "Có vi phạm nghiêm trọng pháp luật trong việc giải quyết vụ án hoặc sai lầm nghiêm trọng.",
+                    "Chỉ vì bị cáo hoặc gia đình bị cáo thấy mức hình phạt tù hơi nặng so với hoàn cảnh.",
+                    "Vì xuất hiện tình tiết mới làm thay đổi cơ bản nội dung bản án nhưng chưa xét xử.",
+                    "Vì bị cáo mới tìm được luật sư bào chữa sau khi bản án đã có hiệu lực 02 năm."
+                ],
+                correct: 0,
+                explanation: "Điều 370 BLTTHS 2015: Giám đốc thẩm là xét lại bản án, quyết định của Tòa án đã có hiệu lực pháp luật nhưng bị kháng nghị vì có vi phạm nghiêm trọng pháp luật trong xử lý vụ án, kết luận không phù hợp tình tiết khách quan hoặc sai lầm nghiêm trọng áp dụng pháp luật."
+            },
+            {
+                id: "TT36",
+                domain: "TTHS",
+                topic: "Thủ tục tái thẩm (Điều 397 BLTTHS)",
+                question: "Tái thẩm là xét lại bản án, quyết định đã có hiệu lực pháp luật bị kháng nghị do căn cứ nào theo Điều 397 BLTTHS?",
+                options: [
+                    "Có tình tiết mới được phát hiện có thể làm thay đổi cơ bản nội dung bản án mà tòa không biết.",
+                    "Có vi phạm pháp luật tố tụng xảy ra ngay tại thời điểm Tòa án tuyên án sơ thẩm.",
+                    "Bị cáo xin giảm nhẹ hình phạt do có thành tích lao động cải tạo tốt trong trại giam.",
+                    "Viện kiểm sát thấy cần áp dụng mức án nặng hơn vì dư luận xã hội đang bức xúc."
+                ],
+                correct: 0,
+                explanation: "Điều 397 BLTTHS 2015: Tái thẩm là xét lại bản án, quyết định đã có hiệu lực pháp luật nhưng bị kháng nghị vì có tình tiết mới được phát hiện có thể làm thay đổi cơ bản nội dung của bản án, quyết định mà Tòa án không biết được khi ra bản án, quyết định đó."
+            },
+
+            // ==================== 36 CÂU HỎI TRẢ LỜI NGẮN / PHÂN NHÁNH KHẢ NĂNG (PN01 - PN36) ====================
+            {
+                id: "PN01",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Tuổi 14 đến dưới 16 (Điều 12 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người đủ 14 đến dưới 16 tuổi gây thương tích (Điều 134). Đầy đủ các nhánh khả năng pháp lý là gì?",
+                options: [
+                    "Chịu TNHS nếu thuộc trường hợp rất nghiêm trọng/đặc biệt; không chịu TNHS nếu nhẹ/nghiêm trọng.",
+                    "Luôn chịu TNHS mọi trường hợp gây thương tích bất kể tỷ lệ tổn thương cơ thể bao nhiêu.",
+                    "Không chịu TNHS mọi trường hợp vì chưa đủ 16 tuổi; chỉ bị xử phạt hành chính tại địa phương.",
+                    "Chịu TNHS nếu có tỷ lệ thương tật từ 11% trở lên và không phân biệt khung hình phạt áp dụng."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 12 BLHS 2015: Người từ đủ 14 đến dưới 16 tuổi chỉ chịu TNHS về tội phạm rất nghiêm trọng hoặc đặc biệt nghiêm trọng theo Điều 134; nếu thuộc khung nhẹ/nghiêm trọng (tối đa đến 07 năm) thì không chịu TNHS."
+            },
+            {
+                id: "PN02",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Tự ý nửa chừng chấm dứt (Điều 16 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Đang thực hiện tội phạm thì dừng lại. Khả năng pháp lý nào phân biệt 'tự ý nửa chừng chấm dứt' với 'chưa đạt'?",
+                options: [
+                    "Tự ý dừng lại khi không có gì ngăn cản -> miễn TNHS tội định; bị ngăn cản ngoài ý muốn -> chưa đạt.",
+                    "Tự ý dừng lại luôn được miễn TNHS; bị ngăn cản luôn được giảm nhẹ một nửa mức hình phạt.",
+                    "Dừng lại trước khi gây thiệt hại -> không phạm tội; dừng sau khi gây thiệt hại -> miễn TNHS.",
+                    "Mọi trường hợp dừng lại giữa chừng đều phạm tội chưa đạt nhưng được miễn chấp hành án tù."
+                ],
+                correct: 0,
+                explanation: "Nếu tự mình từ bỏ hẳn khi không có gì ngăn cản là tự ý nửa chừng chấm dứt (miễn TNHS tội định phạm, Điều 16); nếu do nguyên nhân khách quan ngoài ý muốn ngăn cản là phạm tội chưa đạt (Điều 15)."
+            },
+            {
+                id: "PN03",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Phòng vệ chính đáng (Điều 22 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Chống trả người đang xâm phạm lợi ích chính đáng. Các khả năng pháp lý có thể xảy ra là gì?",
+                options: [
+                    "Cần thiết -> phòng vệ chính đáng (không là tội phạm); quá mức cần thiết -> vượt quá giới hạn.",
+                    "Gây thương tích -> luôn vượt quá giới hạn; không gây thương tích -> phòng vệ chính đáng.",
+                    "Dùng hung khí -> luôn vượt quá giới hạn; dùng tay không -> phòng vệ chính đáng tuyệt đối.",
+                    "Không phải tội phạm trong mọi trường hợp miễn là người kia có hành vi xâm phạm trước."
+                ],
+                correct: 0,
+                explanation: "Điều 22 BLHS 2015 chia hai nhánh rõ rệt: chống trả cần thiết là phòng vệ chính đáng (không phải tội phạm); chống trả rõ ràng quá mức cần thiết là vượt quá giới hạn phòng vệ chính đáng (chịu TNHS theo luật định)."
+            },
+            {
+                id: "PN04",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Tình thế cấp thiết (Điều 23 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Gây thiệt hại để tránh nguy hiểm đang đe dọa thực tế. Các khả năng pháp lý xảy ra là gì?",
+                options: [
+                    "Thiệt hại nhỏ hơn thiệt hại ngăn ngừa -> tình thế cấp thiết; vượt quá yêu cầu -> chịu TNHS.",
+                    "Thiệt hại bằng nhau -> luôn là tình thế cấp thiết; thiệt hại lớn hơn -> miễn hình phạt tù.",
+                    "Chỉ áp dụng khi bảo vệ tài sản nhà nước; bảo vệ tài sản cá nhân luôn phải chịu TNHS.",
+                    "Mọi hành vi gây thiệt hại để cứu nguy đều không phải tội phạm dù thiệt hại lớn gấp đôi."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 và Khoản 2 Điều 23 BLHS 2015: Nếu gây thiệt hại nhỏ hơn thiệt hại cần ngăn ngừa (không còn cách nào khác) là tình thế cấp thiết; nếu rõ ràng vượt quá yêu cầu của tình thế cấp thiết thì phải chịu TNHS."
+            },
+            {
+                id: "PN05",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Đồng phạm & Thái quá (Điều 17 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Một người trong nhóm đồng phạm tự ý thực hiện hành vi vượt quá bàn bạc chung. Hệ quả pháp lý ra sao?",
+                options: [
+                    "Người vượt quá tự chịu TNHS về hành vi vượt quá; đồng phạm khác chỉ chịu theo ý định chung.",
+                    "Tất cả đồng phạm đều phải liên đới chịu TNHS chung về hành vi vượt quá của một người.",
+                    "Người vượt quá được giảm nhẹ do bị lôi kéo; đồng phạm khác bị miễn hoàn toàn TNHS.",
+                    "Vụ án chuyển sang xử lý hành chính vì các đồng phạm không thống nhất được hành vi."
+                ],
+                correct: 0,
+                explanation: "Trong đồng phạm, mỗi người chỉ chịu TNHS về tội phạm do mình thực hiện và tội phạm do đồng phạm khác thực hiện nếu có sự thống nhất ý chí; hành vi thái quá vượt ra ngoài ý định chung do cá nhân đó chịu."
+            },
+            {
+                id: "PN06",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Bệnh tâm thần (Điều 21 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người mắc bệnh tâm thần gây án. Các khả năng pháp lý về TNHS và biện pháp xử lý là gì?",
+                options: [
+                    "Mất nhận thức/điều khiển hành vi -> không chịu TNHS, có thể bắt buộc chữa bệnh; chỉ hạn chế -> có TNHS.",
+                    "Mắc bệnh tâm thần -> luôn chịu TNHS ở mức thấp nhất và được hưởng án treo bắt buộc.",
+                    "Mắc bệnh tâm thần -> không chịu TNHS và tuyệt đối không thể áp dụng biện pháp y tế nào.",
+                    "Chỉ không chịu TNHS nếu có giấy xác nhận của gia đình mà không cần giám định pháp y."
+                ],
+                correct: 0,
+                explanation: "Mất khả năng nhận thức hoặc điều khiển hành vi do bệnh tâm thần thì không chịu TNHS (Điều 21) và có thể bị bắt buộc chữa bệnh (Điều 49); nếu chỉ hạn chế năng lực TNHS thì vẫn chịu TNHS nhưng được giảm nhẹ."
+            },
+            {
+                id: "PN07",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Rút yêu cầu khởi tố (Điều 155 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Bị hại rút yêu cầu khởi tố ở vụ án thuộc Điều 155 BLTTHS. Các nhánh xử lý tố tụng là gì?",
+                options: [
+                    "Rút tự nguyện -> đình chỉ vụ án; rút do bị ép buộc, cưỡng bức -> tiếp tục giải quyết vụ án.",
+                    "Rút yêu cầu -> luôn tiếp tục điều tra đến cùng; chỉ đình chỉ khi bị cáo xin lỗi công khai.",
+                    "Rút yêu cầu -> luôn đình chỉ vụ án ngay cả khi có chứng cứ bị hại bị ép buộc rút đơn.",
+                    "Rút yêu cầu -> chuyển thành vụ án dân sự để hai bên tự thỏa thuận bồi thường thiệt hại."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 155 BLTTHS 2015: Vụ án phải đình chỉ khi người yêu cầu rút yêu cầu, trừ trường hợp có căn cứ người đó rút yêu cầu trái với ý muốn do bị ép buộc, cưỡng bức."
+            },
+            {
+                id: "PN08",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Phúc thẩm & Tăng nặng (Điều 357 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Xét xử phúc thẩm án hình sự. Khả năng Tòa phúc thẩm sửa tăng nặng hình phạt xảy ra khi nào?",
+                options: [
+                    "Chỉ khi có kháng cáo của bị hại hoặc kháng nghị của VKS theo hướng tăng nặng hình phạt.",
+                    "Bất cứ khi nào Tòa phúc thẩm thấy mức án sơ thẩm nhẹ hơn so với nhận định cá nhân.",
+                    "Khi bị cáo kháng cáo xin giảm nhẹ nhưng không có mặt tại phiên tòa phúc thẩm.",
+                    "Khi người bào chữa đề nghị xem xét lại toàn bộ chứng cứ tại phiên tòa phúc thẩm."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 357 BLTTHS 2015, Tòa phúc thẩm chỉ có thể tăng nặng hình phạt nếu có kháng cáo của bị hại hoặc kháng nghị của Viện kiểm sát theo hướng tăng nặng."
+            },
+            {
+                id: "PN09",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Giữ khẩn cấp & Tạm giữ (Điều 110, 118 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Sau khi giữ người trong trường hợp khẩn cấp, các khả năng xử lý tiếp theo của CQĐT và VKS là gì?",
+                options: [
+                    "Chuyển sang tạm giữ (tối đa 03 ngày, gia hạn tối đa 2 lần x 3 ngày) hoặc trả tự do ngay.",
+                    "Chuyển sang tạm giam ngay lập tức 04 tháng mà không cần qua giai đoạn tạm giữ.",
+                    "Giữ nguyên trạng thái khẩn cấp 15 ngày chờ kết thúc điều tra rồi mới quyết định.",
+                    "Trả tự do ngay sau 12 giờ nếu chưa thu thập đủ chứng cứ kết tội bị can."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 110, 111 và 118 BLTTHS 2015, sau khi giữ người khẩn cấp, CQĐT lấy lời khai và ra quyết định tạm giữ hoặc trả tự do; thời hạn tạm giữ tối đa 03 ngày và có thể gia hạn tối đa 2 lần, mỗi lần không quá 03 ngày."
+            },
+            {
+                id: "PN10",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Phân loại tội phạm (Điều 9 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Bốn loại tội phạm theo Điều 9 BLHS 2015 được phân định dựa trên mốc khung phạt nào?",
+                options: [
+                    "Ít nghiêm trọng (đến 03 năm); nghiêm trọng (>03-07 năm); rất nghiêm trọng (>07-15 năm); đặc biệt (>15-20 năm/chung thân/tử hình).",
+                    "Ít nghiêm trọng (đến 01 năm); nghiêm trọng (>01-05 năm); rất nghiêm trọng (>05-10 năm); đặc biệt (>10 năm).",
+                    "Ít nghiêm trọng (đến 05 năm); nghiêm trọng (>05-10 năm); rất nghiêm trọng (>10-20 năm); đặc biệt (tử hình).",
+                    "Ít nghiêm trọng (đến 02 năm); nghiêm trọng (>02-07 năm); rất nghiêm trọng (>07-15 năm); đặc biệt (chung thân)."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 9 BLHS 2015 phân thành 4 loại căn cứ mức cao nhất khung phạt: Tội phạm ít nghiêm trọng (đến 03 năm tù); nghiêm trọng (trên 03 đến 07 năm); rất nghiêm trọng (trên 07 đến 15 năm); đặc biệt nghiêm trọng (trên 15 đến 20 năm, tù chung thân hoặc tử hình)."
+            },
+            {
+                id: "PN11",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Tuổi 14-16 & Tội danh (Điều 12 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người từ đủ 14 đến dưới 16 tuổi phạm tội. Các khả năng chịu TNHS theo Điều 12 BLHS là gì?",
+                options: [
+                    "Chỉ chịu TNHS tội rất nghiêm trọng hoặc đặc biệt nghiêm trọng ở các điều luật được liệt kê.",
+                    "Chịu TNHS mọi tội phạm cố ý nếu hành vi gây thiệt hại vật chất cho người khác.",
+                    "Chỉ chịu TNHS tội xâm phạm tính mạng, sức khỏe; không chịu tội xâm phạm sở hữu.",
+                    "Chịu TNHS mọi tội phạm có mức phạt tù từ 03 năm trở lên theo quy định chung."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 Điều 12 BLHS 2015 quy định người từ đủ 14 đến dưới 16 tuổi phải chịu TNHS về tội phạm rất nghiêm trọng hoặc đặc biệt nghiêm trọng đối với nhóm tội danh cụ thể (như Điều 134, 141, 143, 144, 168, 171, 173, 178...)."
+            },
+            {
+                id: "PN12",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Hối cải & Tự thú/Đầu thú (Điều 51 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người phạm tội ra trình diện cơ quan chức năng. Khả năng phân biệt 'tự thú' và 'đầu thú' là gì?",
+                options: [
+                    "Tự thú là tự khai báo hành vi phạm tội khi chưa bị phát hiện; đầu thú là ra trình diện sau khi bị phát hiện.",
+                    "Tự thú là ra trình diện sau khi bị truy nã; đầu thú là khai báo trước khi gây án.",
+                    "Tự thú chỉ áp dụng cho tội ít nghiêm trọng; đầu thú chỉ áp dụng cho tội nghiêm trọng.",
+                    "Hai khái niệm này đồng nhất hoàn toàn về mặt pháp lý và không có sự phân biệt."
+                ],
+                correct: 0,
+                explanation: "Tự thú là người phạm tội tự nguyện khai báo với cơ quan có thẩm quyền về hành vi phạm tội của mình trước khi bị phát hiện; đầu thú là người phạm tội sau khi bị phát hiện đã ra trình diện và khai báo."
+            },
+            {
+                id: "PN13",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Hoãn chấp hành án tù (Điều 67 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người bị xử phạt tù có thể được hoãn chấp hành hình phạt tù trong các trường hợp nào?",
+                options: [
+                    "Bị bệnh nặng; phụ nữ có thai hoặc nuôi con dưới 36 tháng; lao động duy nhất; phạm tội ít nghiêm trọng.",
+                    "Mọi người bị kết án tù dưới 05 năm nếu có đơn xin hoãn của gia đình và chính quyền.",
+                    "Chỉ áp dụng đối với người cao tuổi từ 70 tuổi trở lên phạm tội lần đầu ít nghiêm trọng.",
+                    "Chỉ áp dụng khi người bị kết án đang điều trị bệnh thông thường tại bệnh viện huyện."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 67 BLHS 2015 quy định các căn cứ hoãn chấp hành hình phạt tù: bị bệnh nặng không thể chấp hành án; phụ nữ có thai hoặc nuôi con dưới 36 tháng tuổi; là người lao động duy nhất trong gia đình; bị kết án về tội ít nghiêm trọng do nhu cầu công vụ."
+            },
+            {
+                id: "PN14",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Án treo & Vi phạm nghĩa vụ (Điều 65 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người được hưởng án treo vi phạm nghĩa vụ hoặc phạm tội mới. Các khả năng xử lý là gì?",
+                options: [
+                    "Phạm tội mới -> buộc chấp hành bản án trước và tổng hợp; vi phạm nghĩa vụ -> có thể buộc chấp hành tù.",
+                    "Phạm tội mới -> chỉ kéo dài thêm thời gian thử thách án treo thêm 02 năm nữa.",
+                    "Vi phạm nghĩa vụ -> đương nhiên bị hủy án treo và tăng thêm 01 năm tù giam.",
+                    "Mọi vi phạm trong thời gian thử thách đều chỉ bị nhắc nhở, cảnh cáo tại xã."
+                ],
+                correct: 0,
+                explanation: "Khoản 5 Điều 65 BLHS 2015: Người được hưởng án treo phạm tội mới trong thời gian thử thách thì Tòa án buộc chấp hành hình phạt của bản án trước và tổng hợp với hình phạt của bản án mới; nếu vi phạm nghĩa vụ nhiều lần có thể bị buộc chấp hành hình phạt tù của bản án đã cho hưởng án treo."
+            },
+            {
+                id: "PN15",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Xóa án tích đương nhiên vs Quyết định (Điều 70, 71 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Xóa án tích theo BLHS 2015 gồm hai hình thức nào với điều kiện khác nhau ra sao?",
+                options: [
+                    "Đương nhiên xóa án tích (đủ thời hạn, không phạm tội mới); xóa án tích theo quyết định Tòa án.",
+                    "Đương nhiên xóa án tích (mọi tội phạm sau 01 năm); xóa án tích theo quyết định của VKS.",
+                    "Đương nhiên xóa án tích (chỉ tội ít nghiêm trọng); xóa án tích theo quyết định của Công an.",
+                    "Chỉ có một hình thức xóa án tích duy nhất do Chánh án Tòa án cấp tỉnh quyết định."
+                ],
+                correct: 0,
+                explanation: "BLHS 2015 quy định đương nhiên xóa án tích (Điều 70) và xóa án tích theo quyết định của Tòa án (Điều 71) áp dụng đối với các tội xâm phạm an ninh quốc gia, tội phá hoại hòa bình, chống loài người..."
+            },
+            {
+                id: "PN16",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Cải tạo không giam giữ (Điều 36 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người bị áp dụng hình phạt cải tạo không giam giữ có đặc điểm pháp lý nào?",
+                options: [
+                    "Áp dụng từ 06 tháng đến 03 năm cho tội ít/nghiêm trọng; giao cơ quan, tổ chức hoặc gia đình giám sát.",
+                    "Áp dụng từ 01 năm đến 05 năm cho mọi tội phạm; phải lao động bắt buộc tại trại giam.",
+                    "Là hình phạt bổ sung đi kèm phạt tù có thời hạn; bị khấu trừ 50% thu nhập hàng tháng.",
+                    "Chỉ áp dụng đối với pháp nhân thương mại phạm tội về môi trường và thuế."
+                ],
+                correct: 0,
+                explanation: "Điều 36 BLHS 2015: Cải tạo không giam giữ áp dụng từ 06 tháng đến 03 năm đối với người phạm tội ít nghiêm trọng, nghiêm trọng đang có nơi làm việc ổn định hoặc nơi cư trú rõ ràng; giao cơ quan, tổ chức hoặc gia đình giám sát, giáo dục."
+            },
+            {
+                id: "PN17",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Trục xuất (Điều 37 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Hình phạt trục xuất áp dụng đối với đối tượng nào và dưới hình thức nào?",
+                options: [
+                    "Áp dụng với người nước ngoài phạm tội; có thể là hình phạt chính hoặc hình phạt bổ sung.",
+                    "Áp dụng với công dân Việt Nam phạm tội làm ảnh hưởng uy tín quốc gia ở nước ngoài.",
+                    "Chỉ áp dụng là hình phạt bổ sung sau khi người nước ngoài đã chấp hành xong án tù.",
+                    "Chỉ áp dụng là hình phạt chính đối với người nhập cảnh trái phép lần đầu tiên."
+                ],
+                correct: 0,
+                explanation: "Điều 37 BLHS 2015: Trục xuất là buộc người nước ngoài bị kết án phải rời khỏi lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam; có thể được áp dụng là hình phạt chính hoặc hình phạt bổ sung."
+            },
+            {
+                id: "PN18",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Miễn hình phạt (Điều 59 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Điều kiện để Tòa án áp dụng miễn hình phạt theo Điều 59 BLHS 2015 là gì?",
+                options: [
+                    "Phạm tội lần đầu, ít nghiêm trọng, có nhiều tình tiết giảm nhẹ đáng kể hoặc đáng được khoan hồng.",
+                    "Phạm tội nghiêm trọng trở lên nhưng đã tự nguyện khắc phục toàn bộ thiệt hại vật chất.",
+                    "Bị can thành khẩn khai báo trong giai đoạn điều tra và được Viện kiểm sát đề nghị.",
+                    "Người phạm tội dưới 18 tuổi thực hiện hành vi phạm tội do bị xúi giục, lôi kéo."
+                ],
+                correct: 0,
+                explanation: "Điều 59 BLHS 2015: Người phạm tội có thể được miễn hình phạt trong trường hợp phạm tội lần đầu, thuộc trường hợp ít nghiêm trọng, có nhiều tình tiết giảm nhẹ đáng kể, hoặc đáng được khoan hồng nhưng chưa đến mức miễn TNHS."
+            },
+            {
+                id: "PN19",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Căn cứ khởi tố vụ án (Điều 143, 155 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Khởi tố vụ án hình sự theo yêu cầu bị hại khác khởi tố theo thẩm quyền chung ở điểm nào?",
+                options: [
+                    "Phải có yêu cầu của bị hại (hoặc người đại diện hợp pháp); nếu rút yêu cầu thì đình chỉ vụ án.",
+                    "Không cần đơn của bị hại mà chỉ cần có tố giác của người làm chứng trên hiện trường.",
+                    "Dù bị hại rút yêu cầu thì cơ quan điều tra vẫn bắt buộc tiếp tục điều tra đến cùng.",
+                    "Chỉ áp dụng đối với các tội phạm xâm phạm an ninh quốc gia và trật tự an toàn xã hội."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 155 BLTTHS 2015, các tội danh được liệt kê chỉ được khởi tố khi có yêu cầu của bị hại (hoặc người đại diện), và khi người yêu cầu rút yêu cầu thì vụ án phải được đình chỉ (trừ khi bị ép buộc)."
+            },
+            {
+                id: "PN20",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Biện pháp ngăn chặn (Điều 109 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Các biện pháp ngăn chặn trong BLTTHS 2015 bao gồm những biện pháp nào?",
+                options: [
+                    "Giữ người khẩn cấp, bắt, tạm giữ, tạm giam, bảo lĩnh, đặt tiền bảo đảm, cấm đi khỏi nơi cư trú, tạm hoãn xuất cảnh.",
+                    "Giữ người khẩn cấp, tạm giữ, tạm giam, tịch thu tài sản, quản chế tại địa phương, trục xuất.",
+                    "Bắt khẩn cấp, tạm giam, kê biên tài sản, phong tỏa tài khoản, cấm đảm nhiệm chức vụ.",
+                    "Tạm giữ, tạm giam, cảnh cáo, cải tạo không giam giữ, cấm đi khỏi nơi cư trú, bảo lĩnh."
+                ],
+                correct: 0,
+                explanation: "Điều 109 BLTTHS 2015 quy định 08 biện pháp ngăn chặn: Giữ người trong trường hợp khẩn cấp; Bắt; Tạm giữ; Tạm giam; Bảo lĩnh; Đặt tiền để bảo đảm; Cấm đi khỏi nơi cư trú; Tạm hoãn xuất cảnh."
+            },
+            {
+                id: "PN21",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Cấm đi khỏi nơi cư trú (Điều 123 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Biện pháp cấm đi khỏi nơi cư trú áp dụng đối với ai và kèm theo nghĩa vụ gì?",
+                options: [
+                    "Áp dụng với bị can, bị cáo có nơi cư trú, lý lịch rõ ràng; phải cam đoan không đi khỏi nơi cư trú khi không phép.",
+                    "Áp dụng với mọi nhân chứng trong vụ án; phải trình diện trụ sở công an hằng ngày.",
+                    "Áp dụng với người bị kết án đang chờ thi hành án tù; bị giam giữ tại nhà tạm giữ.",
+                    "Áp dụng với bị can phạm tội đặc biệt nghiêm trọng có nguy cơ bỏ trốn ra nước ngoài."
+                ],
+                correct: 0,
+                explanation: "Điều 123 BLTTHS 2015: Cấm đi khỏi nơi cư trú có thể áp dụng đối với bị can, bị cáo có nơi cư trú, lý lịch rõ ràng nhằm bảo đảm sự có mặt của họ; người bị áp dụng phải làm giấy cam đoan thực hiện các nghĩa vụ luật định."
+            },
+            {
+                id: "PN22",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Vật chứng xử lý thế nào (Điều 106 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Trong giai đoạn điều tra, truy tố, xét xử, vật chứng được xử lý theo các nhánh nào?",
+                options: [
+                    "Trả lại đồ vật hợp pháp cho chủ sở hữu; tịch thu sung quỹ/tiêu hủy vật cấm, công cụ phạm tội.",
+                    "Tịch thu sung quỹ nhà nước toàn bộ vật chứng thu giữ được mà không cần xét nguồn gốc.",
+                    "Bán đấu giá toàn bộ vật chứng ngay sau khi khởi tố vụ án để sung ngân sách địa phương.",
+                    "Giao lại cho bị can tự quản lý và sử dụng cho đến khi Tòa án tuyên án sơ thẩm."
+                ],
+                correct: 0,
+                explanation: "Khoản 2 và Khoản 3 Điều 106 BLTTHS 2015 quy định việc xử lý vật chứng: trả lại tài sản/đồ vật không phải vật phạm pháp cho chủ sở hữu; tịch thu sung quỹ nhà nước hoặc tiêu hủy công cụ, phương tiện phạm tội, vật cấm lưu hành..."
+            },
+            {
+                id: "PN23",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Thẩm quyền xét xử theo lãnh thổ (Điều 269 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Tòa án có thẩm quyền xét xử theo lãnh thổ được xác định chủ yếu ở đâu?",
+                options: [
+                    "Tòa án nơi tội phạm được thực hiện; nếu không rõ nơi thực hiện thì nơi cư trú của bị cáo hoặc nơi phát hiện.",
+                    "Tòa án nơi bị hại đang cư trú hoặc làm việc ổn định tại thời điểm mở phiên tòa sơ thẩm.",
+                    "Tòa án nơi cơ quan Viện kiểm sát cấp cao đặt trụ sở thực hành quyền công tố.",
+                    "Do bị cáo tự lựa chọn bất kỳ Tòa án nhân dân cấp huyện nào thuận tiện đi lại."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 269 BLTTHS 2015: Tòa án có thẩm quyền xét xử là Tòa án nơi tội phạm được thực hiện; trường hợp tội phạm được thực hiện ở nhiều nơi khác nhau hoặc không rõ nơi thực hiện thì thuộc Tòa án nơi cư trú của bị cáo hoặc nơi phát hiện tội phạm."
+            },
+            {
+                id: "PN24",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: VKS trả hồ sơ điều tra bổ sung (Điều 245 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Viện kiểm sát trả hồ sơ để yêu cầu điều tra bổ sung khi nào?",
+                options: [
+                    "Khi còn thiếu chứng cứ quan trọng để chứng minh một trong những vấn đề quy định tại Điều 85 BLTTHS.",
+                    "Khi bị cáo xin thay đổi người bào chữa ngay trước ngày mở phiên tòa xét xử sơ thẩm.",
+                    "Khi người bị hại chưa nộp tiền tạm ứng án phí dân sự cho Tòa án nhân dân.",
+                    "Khi bị can đã nhận tội nhưng muốn rút lại lời khai để được xét xử vắng mặt."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 245 BLTTHS 2015 quy định Viện kiểm sát trả hồ sơ để điều tra bổ sung khi còn thiếu chứng cứ quan trọng chứng minh vấn đề thuộc Điều 85, có căn cứ khởi tố bị can về tội khác hoặc có vi phạm nghiêm trọng thủ tục tố tụng."
+            },
+            {
+                id: "PN25",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Bào chữa cho người dưới 18 tuổi (Điều 76 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người bị buộc tội là người dưới 18 tuổi không có người bào chữa thì sao?",
+                options: [
+                    "Cơ quan có thẩm quyền tiến hành tố tụng bắt buộc phải chỉ định người bào chữa cho họ.",
+                    "Chỉ chỉ định người bào chữa nếu người dưới 18 tuổi phạm tội đặc biệt nghiêm trọng.",
+                    "Không cần chỉ định nếu cha mẹ của người dưới 18 tuổi đồng ý tự bào chữa cho con.",
+                    "Chỉ chỉ định người bào chữa ở giai đoạn xét xử phúc thẩm, không áp dụng khi điều tra."
+                ],
+                correct: 0,
+                explanation: "Điểm b Khoản 1 Điều 76 BLTTHS 2015 quy định phải chỉ định người bào chữa cho người bị buộc tội là người dưới 18 tuổi nếu họ hoặc người đại diện của họ không nhờ người bào chữa."
+            },
+            {
+                id: "PN26",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Người có nhược điểm thể chất/tâm thần (Điều 76 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người bị buộc tội có nhược điểm về thể chất hoặc tâm thần mà không tự bào chữa được thì sao?",
+                options: [
+                    "Cơ quan có thẩm quyền tiến hành tố tụng phải chỉ định người bào chữa theo quy định luật.",
+                    "Tòa án tiến hành xét xử bình thường và giao cho Kiểm sát viên bảo vệ quyền lợi của họ.",
+                    "Đương nhiên đình chỉ vụ án vì người có nhược điểm không thể tham gia tố tụng.",
+                    "Chỉ chỉ định người bào chữa nếu bị cáo có đơn yêu cầu bằng văn bản gửi Tòa án."
+                ],
+                correct: 0,
+                explanation: "Điểm b Khoản 1 Điều 76 BLTTHS 2015: Người bị buộc tội có nhược điểm về thể chất hoặc tâm thần mà không mời người bào chữa thì cơ quan có thẩm quyền tiến hành tố tụng phải chỉ định người bào chữa."
+            },
+            {
+                id: "PN27",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Quyền của người bào chữa (Điều 73 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Người bào chữa có quyền gì khi tham gia tố tụng hình sự theo Điều 73 BLTTHS?",
+                options: [
+                    "Gặp, hỏi người bị buộc tội; thu thập, đưa ra chứng cứ; tham gia hỏi cung, tranh tụng tại phiên tòa.",
+                    "Tự mình ra lệnh bắt, tạm giữ người làm chứng hoặc khám xét chỗ ở của bị can.",
+                    "Thay mặt bị cáo quyết định việc rút kháng cáo mà không cần ý kiến của bị cáo.",
+                    "Yêu cầu Tòa án miễn hình phạt cho bị cáo ngay cả khi bị cáo không có tình tiết giảm nhẹ."
+                ],
+                correct: 0,
+                explanation: "Điều 73 BLTTHS 2015 quy định các quyền của người bào chữa như gặp, hỏi người bị buộc tội, có mặt khi lấy lời khai, hỏi cung, đưa ra chứng cứ, tài liệu, đồ vật, tranh tụng tại phiên tòa..."
+            },
+            {
+                id: "PN28",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Không tố giác tội phạm (Điều 19, 389 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Biết rõ tội phạm đang được chuẩn bị, đang thực hiện hoặc đã thực hiện mà không tố giác thì xử lý sao?",
+                options: [
+                    "Có thể chịu TNHS theo Điều 389 BLHS, trừ một số trường hợp đặc biệt (như ông bà, cha mẹ, con, vợ chồng... theo luật định).",
+                    "Luôn phải chịu TNHS về tội không tố giác tội phạm đối với mọi công dân không phân biệt quan hệ.",
+                    "Không bao giờ phải chịu TNHS vì tố giác tội phạm là nghĩa vụ đạo đức chứ không phải nghĩa vụ pháp lý.",
+                    "Chỉ chịu TNHS nếu người phạm tội đó là người thân thích trong gia đình của người biết tin."
+                ],
+                correct: 0,
+                explanation: "Điều 19 và Điều 389 BLHS 2015 quy định trách nhiệm không tố giác tội phạm, đồng thời có quy định ngoại lệ đối với người bào chữa (trừ tội xâm phạm an ninh quốc gia hoặc tội đặc biệt nghiêm trọng khác theo luật) và một số quan hệ thân thích đối với một số tội."
+            },
+            {
+                id: "PN29",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Che giấu tội phạm (Điều 18, 389 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Sự khác nhau giữa 'che giấu tội phạm' (Điều 18) và 'không tố giác tội phạm' (Điều 19) là gì?",
+                options: [
+                    "Che giấu là hành động chủ động giấu giếm người phạm tội, tang vật, xóa dấu vết; không tố giác là im lặng không báo.",
+                    "Che giấu là không báo tin cho cơ quan công an; không tố giác là tích cực tiêu hủy chứng cứ vụ án.",
+                    "Che giấu chỉ xảy ra trước khi tội phạm hoàn thành; không tố giác chỉ xảy ra sau khi xét xử.",
+                    "Hai hành vi này giống nhau hoàn toàn và đều chịu chung một mức hình phạt theo BLHS."
+                ],
+                correct: 0,
+                explanation: "Theo Điều 18 BLHS 2015, che giấu tội phạm là không hứa hẹn trước nhưng sau khi biết tội phạm đã được thực hiện thì giấu giếm người phạm tội, dấu vết, tang vật hoặc có hành vi khác cản trở việc phát hiện, điều tra, xử lý; còn không tố giác (Điều 19) là biết tội phạm mà không tố giác."
+            },
+            {
+                id: "PN30",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Trách nhiệm bồi thường thiệt hại (Điều 48 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Trách nhiệm bồi thường thiệt hại do tội phạm gây ra được giải quyết thế nào theo Điều 48 BLHS?",
+                options: [
+                    "Người phạm tội phải sửa chữa, bồi thường thiệt hại vật chất và bồi thường tổn thất tinh thần theo quy định.",
+                    "Chỉ bồi thường thiệt hại vật chất; thiệt hại tinh thần do tính mạng, sức khỏe không thuộc phạm vi.",
+                    "Nhà nước đứng ra bồi thường toàn bộ thiệt hại cho bị hại rồi mới thu hồi từ bị cáo sau.",
+                    "Chỉ bồi thường nếu bị hại yêu cầu bằng đơn riêng tại Tòa án dân sự sau khi có án hình sự."
+                ],
+                correct: 0,
+                explanation: "Điều 48 BLHS 2015 quy định người phạm tội phải sửa chữa hoặc bồi thường thiệt hại về vật chất, bồi thường tổn hại về tinh thần do hành vi phạm tội gây ra theo quy định pháp luật."
+            },
+            {
+                id: "PN31",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Tịch thu vật, tiền liên quan tội phạm (Điều 47 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Vật, tiền nào bị tịch thu sung quỹ ngân sách nhà nước hoặc tiêu hủy theo Điều 47 BLHS?",
+                options: [
+                    "Công cụ, phương tiện dùng vào việc phạm tội; vật/tiền do phạm tội hoặc mua bán mà có; vật cấm lưu hành.",
+                    "Mọi tài sản thuộc sở hữu hợp pháp của bị cáo không liên quan đến hành vi phạm tội.",
+                    "Chỉ tịch thu tiền mặt thu giữ được tại hiện trường, còn phương tiện luôn trả lại chủ xe.",
+                    "Chỉ tiêu hủy tài sản khi người bị kết án đồng ý bằng văn bản tại phiên tòa xét xử."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 47 BLHS 2015 quy định tịch thu sung quỹ nhà nước hoặc tiêu hủy đối với công cụ, phương tiện dùng vào việc phạm tội; vật hoặc tiền do phạm tội hoặc do mua bán, đổi chác những ấy mà có; vật thuộc loại Nhà nước cấm lưu hành."
+            },
+            {
+                id: "PN32",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Bắt buộc chữa bệnh (Điều 49 BLHS)",
+                question: "Trả lời ngắn & Phân nhánh: Biện pháp bắt buộc chữa bệnh được áp dụng trong trường hợp nào theo Điều 49 BLHS?",
+                options: [
+                    "Người mắc bệnh tâm thần làm mất khả năng nhận thức/điều khiển hành vi (trước/khi phạm tội hoặc trước khi kết án).",
+                    "Người mắc bệnh truyền nhiễm thông thường đang điều trị ngoại trú tại trạm y tế xã.",
+                    "Người bị nghiện rượu bia tự nguyện xin vào cơ sở cai nghiện tự túc ở địa phương.",
+                    "Người bị kết án phạt tù có biểu hiện mệt mỏi, mất ngủ trong thời gian tạm giam."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 49 BLHS 2015 quy định áp dụng biện pháp bắt buộc chữa bệnh đối với người thực hiện hành vi nguy hiểm cho xã hội trong tình trạng không có năng lực TNHS (Điều 21) hoặc người phạm tội mắc bệnh làm mất khả năng nhận thức/điều khiển hành vi trước khi bị kết án."
+            },
+            {
+                id: "PN33",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Thời hạn tạm giam điều tra (Điều 173 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Thời hạn tạm giam để điều tra theo Điều 173 BLTTHS phụ thuộc vào loại tội phạm như thế nào?",
+                options: [
+                    "Tội ít nghiêm trọng (02 tháng); nghiêm trọng (03 tháng); rất nghiêm trọng (04 tháng); đặc biệt nghiêm trọng (04 tháng mỗi lần gia hạn).",
+                    "Mọi tội phạm đều có thời hạn tạm giam tối đa là 03 tháng và không được gia hạn thêm.",
+                    "Tội ít nghiêm trọng (01 tháng); nghiêm trọng (02 tháng); rất nghiêm trọng (03 tháng); đặc biệt (06 tháng).",
+                    "Thời hạn tạm giam bằng đúng thời hạn điều tra vụ án và không có quy định gia hạn riêng."
+                ],
+                correct: 0,
+                explanation: "Khoản 1 Điều 173 BLTTHS 2015 quy định thời hạn tạm giam để điều tra không quá 02 tháng đối với tội ít nghiêm trọng, 03 tháng đối với tội nghiêm trọng, 04 tháng đối với tội rất nghiêm trọng và tội đặc biệt nghiêm trọng (có thể gia hạn theo từng loại tội)."
+            },
+            {
+                id: "PN34",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Tranh tụng tại phiên tòa (Điều 26 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Nội dung của nguyên tắc tranh tụng trong xét xử được bảo đảm như thế nào theo Điều 26 BLTTHS?",
+                options: [
+                    "Kiểm sát viên, bị cáo, người bào chữa và người tham gia tố tụng bình đẳng đưa ra chứng cứ, tranh luận dân chủ trước Tòa.",
+                    "Chỉ Kiểm sát viên và người bào chữa được tranh luận; bị cáo không được tự trình bày ý kiến.",
+                    "Tòa án quyết định bản án dựa trên hồ sơ điều tra mà không cần tranh tụng công khai tại phiên tòa.",
+                    "Người bào chữa chỉ được phát biểu một lần duy nhất sau khi Hội đồng xét xử nghị án xong."
+                ],
+                correct: 0,
+                explanation: "Điều 26 BLTTHS 2015 quy định trong quá trình khởi tố, điều tra, truy tố, xét xử, Điều tra viên, Kiểm sát viên, người bị buộc tội, người bào chữa và người tham gia tố tụng khác đều có quyền bình đẳng trong việc đưa ra chứng cứ, đánh giá chứng cứ, đưa ra yêu cầu để làm rõ sự thật khách quan."
+            },
+            {
+                id: "PN35",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Phiên tòa xét xử công khai (Điều 25 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Tòa án xét xử công khai nhưng có thể xét xử kín trong các trường hợp nào theo Điều 25 BLTTHS?",
+                options: [
+                    "Để giữ bí mật nhà nước, thuần phong mỹ tục hoặc bảo vệ người dưới 18 tuổi, bí mật đời tư theo yêu cầu chính đáng.",
+                    "Khi bị cáo yêu cầu xét xử kín để tránh báo chí và người dân địa phương theo dõi.",
+                    "Khi vụ án có giá trị thiệt hại tài sản lớn hơn 01 tỷ đồng và có nhiều bị cáo.",
+                    "Khi người bào chữa vắng mặt lần đầu tại phiên tòa xét xử sơ thẩm công khai."
+                ],
+                correct: 0,
+                explanation: "Điều 25 BLTTHS 2015 quy định Tòa án xét xử công khai; trường hợp đặc biệt cần giữ bí mật nhà nước, thuần phong mỹ tục của dân tộc hoặc để bảo vệ người dưới 18 tuổi hoặc giữ bí mật đời tư theo yêu cầu chính đáng của đương sự thì có thể xét xử kín (nhưng tuyên án vẫn phải công khai)."
+            },
+            {
+                id: "PN36",
+                domain: "BRANCH",
+                topic: "Phân nhánh khả năng: Hiệu lực của bản án sơ thẩm (Điều 343 BLTTHS)",
+                question: "Trả lời ngắn & Phân nhánh: Bản án, quyết định sơ thẩm có hiệu lực pháp luật khi nào theo quy định của BLTTHS 2015?",
+                options: [
+                    "Khi hết thời hạn kháng cáo, kháng nghị mà không có kháng cáo, kháng nghị (hoặc khi có quyết định phúc thẩm).",
+                    "Ngay tại thời điểm Thẩm phán chủ tọa đọc xong bản án tại phòng xử án sơ thẩm.",
+                    "Sau khi Chánh án Tòa án nhân dân cấp tỉnh ký ban hành quyết định thi hành án.",
+                    "Sau khi bị cáo nộp đủ tiền án phí hình sự sơ thẩm và bồi thường thiệt hại dân sự."
+                ],
+                correct: 0,
+                explanation: "Bản án, quyết định sơ thẩm không bị kháng cáo, kháng nghị trong thời hạn luật định thì có hiệu lực pháp luật kể từ ngày hết thời hạn kháng cáo, kháng nghị; nếu bị kháng cáo, kháng nghị thì hiệu lực được xác định theo kết quả giải quyết phúc thẩm."
+            }
+        ];
+
+        // ==================== STATE MANAGEMENT ====================
+        const STORAGE_KEYS = {
+            SEEN_IDS: 'pldc_ch6_seen_questions_v2',
+            HISTORY: 'pldc_ch6_exam_history_v2',
+            WEBHOOK: 'pldc_ch6_gsheet_webhook_v2'
+        };
+
+        let seenQuestionIds = JSON.parse(localStorage.getItem(STORAGE_KEYS.SEEN_IDS) || '[]');
+        let examHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+        let gsheetWebhookUrl = localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '';
+
+        let selectedCategory = 'ALL';
+        let selectedExamCount = 20;
+        let currentSession = null;
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function () {
+            updateHomeStats();
+            updateHistoryBadge();
+            renderHistoryTable();
+            if (gsheetWebhookUrl) {
+                document.getElementById('gsheet-webhook-input').value = gsheetWebhookUrl;
+            }
+        };
+
+        // ==================== NAVIGATION & UI HELPERS ====================
+        function switchView(viewName) {
+            const views = ['home', 'exam', 'result', 'history'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.toggle('hidden', v !== viewName);
+            });
+
+            // Highlight nav buttons
+            document.getElementById('nav-home').className = viewName === 'home'
+                ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white/20 text-white transition flex items-center gap-1.5'
+                : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 hover:bg-white/15 transition flex items-center gap-1.5';
+
+            document.getElementById('nav-history').className = viewName === 'history'
+                ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white/20 text-white transition flex items-center gap-1.5 relative'
+                : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 hover:bg-white/15 transition flex items-center gap-1.5 relative';
+
+            if (viewName === 'home') updateHomeStats();
+            if (viewName === 'history') renderHistoryTable();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-900 text-white border-emerald-500',
+                error: 'bg-rose-900 text-white border-rose-500',
+                warning: 'bg-amber-900 text-white border-amber-500',
+                info: 'bg-navy-900 text-white border-amber-400'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-xmark text-rose-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                info: 'fa-circle-info text-amber-400'
+            };
+            toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-xl border-l-4 ${colors[type] || colors.info} text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                confirmBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            cancelBtn.onclick = cleanup;
+            confirmBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+        }
+
+        // ==================== NON-REPEATING QUESTION SELECTION ====================
+        function getFilteredPool() {
+            if (selectedCategory === 'ALL') return QUESTION_BANK;
+            return QUESTION_BANK.filter(q => q.domain === selectedCategory);
+        }
+
+        function selectCategoryFilter(cat, btnEl) {
+            selectedCategory = cat;
+            document.querySelectorAll('.cat-filter-btn').forEach(b => {
+                b.className = 'cat-filter-btn py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition';
+            });
+            btnEl.className = 'cat-filter-btn py-2 px-3 rounded-xl border-2 border-navy-900 bg-navy-900 text-white font-bold text-xs transition';
+            updateHomeStats();
+        }
+
+        function selectExamCount(count, btnEl) {
+            selectedExamCount = count;
+            document.querySelectorAll('.exam-count-btn').forEach(b => {
+                b.className = 'exam-count-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-xs hover:bg-slate-50 transition';
+            });
+            btnEl.className = 'exam-count-btn py-2 px-2 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-bold text-xs transition';
+            updateHomeStats();
+        }
+
+        function updateHomeStats() {
+            const total = QUESTION_BANK.length;
+            const seenCount = seenQuestionIds.length;
+            const pct = Math.round((seenCount / total) * 100);
+            document.getElementById('seen-counter-badge').textContent = `${seenCount} / ${total} câu đã làm`;
+            document.getElementById('seen-progress-bar').style.width = `${pct}%`;
+
+            const remaining = total - seenCount;
+            document.getElementById('remaining-hint').textContent = remaining > 0
+                ? `Còn ${remaining} câu mới chưa làm (ưu tiên bốc trước).`
+                : `Bạn đã hoàn thành toàn bộ ${total} câu! Hệ thống sẽ tự động xoay vòng câu mới.`;
+
+            const pool = getFilteredPool();
+            const effectiveCount = Math.min(selectedExamCount, pool.length);
+            document.getElementById('filtered-pool-badge').textContent = `Khả dụng: ${pool.length} câu (Bốc ${effectiveCount} câu)`;
+
+            const estMinutes = Math.max(15, Math.round(effectiveCount * 1.5));
+            document.getElementById('exam-duration-hint').innerHTML = `<i class="fa-regular fa-clock mr-1"></i>${estMinutes} Phút`;
+            document.getElementById('start-exam-btn').innerHTML = `<i class="fa-solid fa-file-signature text-amber-400"></i><span>Bắt Đầu Thi Thử Ngay (${effectiveCount} Câu)</span>`;
+            document.getElementById('start-practice-btn').innerHTML = `<i class="fa-solid fa-bolt"></i><span>Bắt Đầu Luyện Tập Ngay (${effectiveCount} Câu)</span>`;
+        }
+
+        function confirmResetSeenQuestions() {
+            openConfirmModal(
+                'Đặt lại lịch sử câu đã làm?',
+                'Hệ thống sẽ xóa danh sách các câu hỏi đã đánh dấu từng làm để bạn có thể ôn luyện lại toàn bộ ngân hàng 108 câu từ đầu.',
+                () => {
+                    seenQuestionIds = [];
+                    localStorage.setItem(STORAGE_KEYS.SEEN_IDS, JSON.stringify(seenQuestionIds));
+                    updateHomeStats();
+                    showToast('Đã đặt lại danh sách câu hỏi đã làm!', 'success');
+                }
+            );
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function pickNonRepeatingQuestions(requestedCount) {
+            const pool = getFilteredPool();
+            const count = Math.min(requestedCount, pool.length);
+            const unseen = pool.filter(q => !seenQuestionIds.includes(q.id));
+            const seen = pool.filter(q => seenQuestionIds.includes(q.id));
+
+            let selectedRaw = [];
+            if (unseen.length >= count) {
+                selectedRaw = shuffleArray(unseen).slice(0, count);
+            } else {
+                const neededFromSeen = count - unseen.length;
+                selectedRaw = [...shuffleArray(unseen), ...shuffleArray(seen).slice(0, neededFromSeen)];
+                if (unseen.length === 0) {
+                    showToast(`Bạn đã làm hết câu mới trong nhóm này! Hệ thống bắt đầu xoay vòng mới.`, 'info');
+                }
+            }
+
+            return selectedRaw.map(q => {
+                const indexedOptions = q.options.map((text, idx) => ({
+                    text,
+                    isCorrect: idx === q.correct
+                }));
+                const shuffledOpts = shuffleArray(indexedOptions);
+                const newCorrectIndex = shuffledOpts.findIndex(o => o.isCorrect);
+                return {
+                    ...q,
+                    shuffledOptions: shuffledOpts.map(o => o.text),
+                    shuffledCorrect: newCorrectIndex
+                };
+            });
+        }
+
+        // ==================== EXAM SESSION LOGIC ====================
+        function startExam(mode, requestedCount) {
+            if (currentSession && currentSession.timerInterval) {
+                clearInterval(currentSession.timerInterval);
+            }
+
+            const questions = pickNonRepeatingQuestions(requestedCount);
+            const estMinutes = Math.max(15, Math.round(questions.length * 1.5));
+            const durationSeconds = mode === 'exam' ? estMinutes * 60 : 0;
+
+            currentSession = {
+                mode,
+                questions,
+                answers: new Array(questions.length).fill(null),
+                flagged: new Array(questions.length).fill(false),
+                currentIndex: 0,
+                startTime: Date.now(),
+                timeLeft: durationSeconds,
+                timerInterval: null
+            };
+
+            document.getElementById('exam-mode-badge').textContent = mode === 'exam' ? 'THI THỬ ĐỀ CHUẨN' : 'LUYỆN TẬP CHUYÊN SÂU';
+            document.getElementById('total-q-num').textContent = questions.length;
+
+            const timerBox = document.getElementById('timer-box');
+            if (mode === 'exam') {
+                timerBox.classList.remove('hidden');
+                updateTimerDisplay();
+                currentSession.timerInterval = setInterval(() => {
+                    currentSession.timeLeft--;
+                    updateTimerDisplay();
+                    if (currentSession.timeLeft <= 0) {
+                        clearInterval(currentSession.timerInterval);
+                        showToast('Đã hết thời gian làm bài! Hệ thống tự động nộp bài.', 'warning');
+                        finishExam();
+                    }
+                }, 1000);
+            } else {
+                timerBox.classList.add('hidden');
+            }
+
+            switchView('exam');
+            renderQuestionGrid();
+            renderCurrentQuestion();
+        }
+
+        function updateTimerDisplay() {
+            if (!currentSession) return;
+            const mins = Math.floor(currentSession.timeLeft / 60);
+            const secs = currentSession.timeLeft % 60;
+            const display = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            const el = document.getElementById('timer-display');
+            el.textContent = display;
+
+            const box = document.getElementById('timer-box');
+            if (currentSession.timeLeft <= 120) {
+                box.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 font-mono font-bold text-sm animate-pulse';
+            } else {
+                box.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-navy-900 font-mono font-bold text-sm';
+            }
+        }
+
+        function renderCurrentQuestion() {
+            const idx = currentSession.currentIndex;
+            const q = currentSession.questions[idx];
+            const userAns = currentSession.answers[idx];
+            const isPractice = currentSession.mode === 'practice';
+
+            document.getElementById('current-q-num').textContent = idx + 1;
+            document.getElementById('q-topic-tag').textContent = `Chuyên đề: ${q.topic} (${q.id})`;
+            document.getElementById('q-text').textContent = q.question;
+
+            // Update flag button
+            const flagBtn = document.getElementById('flag-btn');
+            if (currentSession.flagged[idx]) {
+                flagBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold border border-amber-400 bg-amber-100 text-amber-900 transition flex items-center gap-1.5';
+                flagBtn.innerHTML = '<i class="fa-solid fa-flag text-amber-600"></i><span>Đã đặt cờ</span>';
+            } else {
+                flagBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 transition flex items-center gap-1.5';
+                flagBtn.innerHTML = '<i class="fa-regular fa-flag"></i><span>Đặt cờ nghi vấn</span>';
+            }
+
+            // Render 4 balanced options
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            q.shuffledOptions.forEach((optText, optIdx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+
+                let cardStyle = 'border-slate-200 bg-white hover:border-navy-800/50 text-slate-800';
+                let badgeStyle = 'bg-slate-100 text-slate-700 border-slate-300';
+                let statusIcon = '';
+
+                if (isPractice && userAns !== null) {
+                    // Reveal correctness immediately in practice mode
+                    if (optIdx === q.shuffledCorrect) {
+                        cardStyle = 'border-emerald-500 bg-emerald-50/90 text-emerald-950 font-medium disabled-opt';
+                        badgeStyle = 'bg-emerald-600 text-white border-emerald-600';
+                        statusIcon = '<i class="fa-solid fa-circle-check text-emerald-600 text-lg ml-auto shrink-0"></i>';
+                    } else if (optIdx === userAns) {
+                        cardStyle = 'border-rose-500 bg-rose-50/90 text-rose-950 disabled-opt';
+                        badgeStyle = 'bg-rose-600 text-white border-rose-600';
+                        statusIcon = '<i class="fa-solid fa-circle-xmark text-rose-600 text-lg ml-auto shrink-0"></i>';
+                    } else {
+                        cardStyle = 'border-slate-200 bg-slate-50/60 text-slate-500 disabled-opt';
+                    }
+                } else if (userAns === optIdx) {
+                    cardStyle = 'border-navy-900 bg-blue-50/70 text-navy-950 font-medium ring-1 ring-navy-900';
+                    badgeStyle = 'bg-navy-900 text-amber-400 border-navy-900';
+                }
+
+                btn.className = `option-card w-full text-left p-4 rounded-xl border-2 flex items-start gap-3.5 ${cardStyle}`;
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${badgeStyle}">
+                        ${letters[optIdx]}
+                    </span>
+                    <span class="text-xs sm:text-sm leading-relaxed flex-1">${optText}</span>
+                    ${statusIcon}
+                `;
+
+                if (!(isPractice && userAns !== null)) {
+                    btn.onclick = () => selectAnswer(optIdx);
+                }
+                container.appendChild(btn);
+            });
+
+            // Show/hide explanation in practice mode
+            const expBox = document.getElementById('explanation-box');
+            if (isPractice && userAns !== null) {
+                expBox.classList.remove('hidden');
+                document.getElementById('explanation-text').textContent = q.explanation;
+            } else {
+                expBox.classList.add('hidden');
+            }
+
+            // Prev / Next button states
+            document.getElementById('prev-q-btn').disabled = idx === 0;
+            const nextBtn = document.getElementById('next-q-btn');
+            if (idx === currentSession.questions.length - 1) {
+                nextBtn.innerHTML = '<span>Nộp Bài Thi</span><i class="fa-solid fa-check"></i>';
+                nextBtn.onclick = confirmSubmitExam;
+            } else {
+                nextBtn.innerHTML = '<span>Câu tiếp theo</span><i class="fa-solid fa-arrow-right"></i>';
+                nextBtn.onclick = () => navigateQuestion(1);
+            }
+
+            renderQuestionGrid();
+        }
+
+        function selectAnswer(optIdx) {
+            const idx = currentSession.currentIndex;
+            currentSession.answers[idx] = optIdx;
+            renderCurrentQuestion();
+        }
+
+        function toggleFlagCurrent() {
+            const idx = currentSession.currentIndex;
+            currentSession.flagged[idx] = !currentSession.flagged[idx];
+            renderCurrentQuestion();
+        }
+
+        function navigateQuestion(delta) {
+            const nextIdx = currentSession.currentIndex + delta;
+            if (nextIdx >= 0 && nextIdx < currentSession.questions.length) {
+                currentSession.currentIndex = nextIdx;
+                renderCurrentQuestion();
+            }
+        }
+
+        function jumpToQuestion(idx) {
+            currentSession.currentIndex = idx;
+            renderCurrentQuestion();
+        }
+
+        function renderQuestionGrid() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = '';
+            const answeredCount = currentSession.answers.filter(a => a !== null).length;
+            document.getElementById('answered-count-text').textContent = `Đã làm: ${answeredCount}/${currentSession.questions.length}`;
+
+            currentSession.questions.forEach((q, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isCurrent = idx === currentSession.currentIndex;
+                const isAnswered = currentSession.answers[idx] !== null;
+                const isFlagged = currentSession.flagged[idx];
+
+                let cls = 'h-9 rounded-lg text-xs font-bold transition flex items-center justify-center relative ';
+                if (isFlagged) {
+                    cls += 'bg-amber-400 text-navy-950 ';
+                } else if (isAnswered) {
+                    cls += 'bg-navy-900 text-white ';
+                } else {
+                    cls += 'bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 ';
+                }
+                if (isCurrent) {
+                    cls += 'ring-2 ring-blue-500 ring-offset-1 ';
+                }
+
+                btn.className = cls;
+                btn.textContent = idx + 1;
+                btn.onclick = () => jumpToQuestion(idx);
+                grid.appendChild(btn);
+            });
+        }
+
+        function confirmQuitExam() {
+            openConfirmModal(
+                'Thoát khỏi bài thi hiện tại?',
+                'Kết quả của lượt làm bài đang dang dở sẽ không được lưu lại. Bạn có chắc muốn quay về trang chủ?',
+                () => {
+                    if (currentSession && currentSession.timerInterval) {
+                        clearInterval(currentSession.timerInterval);
+                    }
+                    currentSession = null;
+                    switchView('home');
+                }
+            );
+        }
+
+        function confirmSubmitExam() {
+            const unanswered = currentSession.answers.filter(a => a === null).length;
+            const msg = unanswered > 0
+                ? `Bạn vẫn còn ${unanswered} câu chưa chọn đáp án. Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`
+                : 'Bạn đã hoàn thành tất cả các câu hỏi. Xác nhận nộp bài để xem điểm và phân tích chi tiết?';
+
+            openConfirmModal('Xác nhận nộp bài thi', msg, () => {
+                finishExam();
+            });
+        }
+
+        // ==================== GRADING, HISTORY & AUTO-SYNC ====================
+        async function finishExam() {
+            if (!currentSession) return;
+            if (currentSession.timerInterval) {
+                clearInterval(currentSession.timerInterval);
+            }
+
+            const endTime = Date.now();
+            const durationSec = Math.max(1, Math.round((endTime - currentSession.startTime) / 1000));
+            const mins = Math.floor(durationSec / 60);
+            const secs = durationSec % 60;
+            const durationStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            let correctCount = 0;
+            const wrongIds = [];
+            const topicStats = {};
+
+            currentSession.questions.forEach((q, idx) => {
+                // Mark question as seen so it won't repeat in future exams
+                if (!seenQuestionIds.includes(q.id)) {
+                    seenQuestionIds.push(q.id);
+                }
+
+                const topicShort = q.topic.split('(')[0].trim();
+                if (!topicStats[topicShort]) {
+                    topicStats[topicShort] = { total: 0, correct: 0 };
+                }
+                topicStats[topicShort].total++;
+
+                const userAns = currentSession.answers[idx];
+                if (userAns === q.shuffledCorrect) {
+                    correctCount++;
+                    topicStats[topicShort].correct++;
+                } else {
+                    wrongIds.push(q.id);
+                }
+            });
+
+            // Persist seen question IDs
+            localStorage.setItem(STORAGE_KEYS.SEEN_IDS, JSON.stringify(seenQuestionIds));
+
+            const total = currentSession.questions.length;
+            const score10 = ((correctCount / total) * 10).toFixed(2);
+            const scoreNum = parseFloat(score10);
+
+            let rank = 'Chưa Đạt';
+            if (scoreNum >= 8.5) rank = 'Xuất Sắc';
+            else if (scoreNum >= 7.0) rank = 'Khá Giỏi';
+            else if (scoreNum >= 5.0) rank = 'Đạt Yêu Cầu';
+
+            const now = new Date();
+            const timestamp = now.toLocaleString('vi-VN', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+
+            const record = {
+                id: Date.now(),
+                timestamp,
+                mode: currentSession.mode === 'exam' ? 'Thi thử chuẩn' : 'Luyện tập',
+                correct: correctCount,
+                total,
+                score10,
+                duration: durationStr,
+                rank,
+                wrongIds: wrongIds.length > 0 ? wrongIds.join(', ') : 'Không có',
+                synced: false
+            };
+
+            examHistory.unshift(record);
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(examHistory));
+            updateHistoryBadge();
+
+            // Render Results View
+            renderResultScreen(record, topicStats);
+            switchView('result');
+
+            // Auto-sync to Google Sheets if Webhook URL is configured
+            if (gsheetWebhookUrl) {
+                const ok = await pushRecordToWebhook(record);
+                const statusEl = document.getElementById('res-sync-status');
+                if (ok) {
+                    record.synced = true;
+                    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(examHistory));
+                    statusEl.innerHTML = '<i class="fa-solid fa-cloud-check text-emerald-400"></i><span>Đã tự động đồng bộ lên Google Sheets!</span>';
+                    showToast('Kết quả đã tự động đồng bộ lên Google Sheets!', 'success');
+                } else {
+                    statusEl.innerHTML = '<i class="fa-solid fa-cloud-exclamation text-amber-300"></i><span>Đã lưu cục bộ (Chưa đẩy được lên Webhook)</span>';
+                }
+            }
+        }
+
+        function renderResultScreen(record, topicStats) {
+            document.getElementById('res-score-10').textContent = record.score10;
+            document.getElementById('res-rank-badge').textContent = record.rank;
+            document.getElementById('res-correct-count').textContent = `${record.correct}/${record.total}`;
+            document.getElementById('res-wrong-count').textContent = record.total - record.correct;
+            document.getElementById('res-duration').textContent = record.duration;
+
+            // Topic breakdown
+            const breakdownEl = document.getElementById('topic-breakdown-list');
+            breakdownEl.innerHTML = '';
+            Object.entries(topicStats).forEach(([topic, st]) => {
+                const pct = Math.round((st.correct / st.total) * 100);
+                const barColor = pct >= 70 ? 'bg-emerald-500' : (pct >= 50 ? 'bg-amber-500' : 'bg-rose-500');
+                breakdownEl.innerHTML += `
+                    <div class="text-xs">
+                        <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                            <span>${topic}</span>
+                            <span>${st.correct}/${st.total} câu (${pct}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div class="${barColor} h-2 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            renderReviewList('all');
+        }
+
+        function filterReview(filterType) {
+            renderReviewList(filterType);
+        }
+
+        function renderReviewList(filterType) {
+            const listEl = document.getElementById('review-questions-list');
+            listEl.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            currentSession.questions.forEach((q, idx) => {
+                const userAns = currentSession.answers[idx];
+                const isCorrect = userAns === q.shuffledCorrect;
+                if (filterType === 'wrong' && isCorrect) return;
+
+                const statusBadge = isCorrect
+                    ? '<span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">Đúng</span>'
+                    : '<span class="px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-800 text-xs font-bold">Sai</span>';
+
+                let optsHtml = '';
+                q.shuffledOptions.forEach((opt, oIdx) => {
+                    let rowCls = 'border-slate-200 bg-white text-slate-700';
+                    let badgeCls = 'bg-slate-100 text-slate-600';
+                    let tag = '';
+
+                    if (oIdx === q.shuffledCorrect) {
+                        rowCls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold';
+                        badgeCls = 'bg-emerald-600 text-white';
+                        tag = '<span class="ml-auto text-[11px] font-bold text-emerald-700 shrink-0">Đáp án đúng</span>';
+                    } else if (oIdx === userAns) {
+                        rowCls = 'border-rose-500 bg-rose-50 text-rose-950';
+                        badgeCls = 'bg-rose-600 text-white';
+                        tag = '<span class="ml-auto text-[11px] font-bold text-rose-700 shrink-0">Bạn chọn</span>';
+                    }
+
+                    optsHtml += `
+                        <div class="p-3 rounded-xl border ${rowCls} flex items-start gap-2.5 text-xs sm:text-sm">
+                            <span class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold shrink-0 ${badgeCls}">${letters[oIdx]}</span>
+                            <span class="flex-1 leading-relaxed">${opt}</span>
+                            ${tag}
+                        </div>
+                    `;
+                });
+
+                listEl.innerHTML += `
+                    <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/40 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-extrabold text-navy-900 text-sm">Câu ${idx + 1} (${q.id})</span>
+                                <span class="text-xs text-slate-500">• ${q.topic}</span>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <p class="text-sm font-semibold text-slate-900 leading-relaxed">${q.question}</p>
+                        <div class="space-y-2">${optsHtml}</div>
+                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-slate-800 leading-relaxed">
+                            <strong class="text-amber-900"><i class="fa-solid fa-scale-balanced mr-1"></i>Giải thích pháp lý:</strong> ${q.explanation}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // ==================== HISTORY & GOOGLE SHEETS SYNC ====================
+        function updateHistoryBadge() {
+            document.getElementById('history-badge').textContent = examHistory.length;
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('history-table-body');
+            if (examHistory.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-slate-500 text-xs sm:text-sm">
+                            Chưa có dữ liệu lịch sử thi. Hãy hoàn thành một bài thi thử hoặc luyện tập để ghi nhận kết quả!
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = examHistory.map(r => {
+                const syncBadge = r.synced
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i>Đã đồng bộ</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Lưu cục bộ</span>';
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-mono text-xs text-slate-700">${r.timestamp}</td>
+                        <td class="py-3 px-4 font-semibold text-navy-900">${r.mode}</td>
+                        <td class="py-3 px-4 text-center font-bold">${r.correct}/${r.total}</td>
+                        <td class="py-3 px-4 text-center font-extrabold text-amber-700">${r.score10}</td>
+                        <td class="py-3 px-4 text-center font-mono text-xs">${r.duration}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-900 text-xs font-bold">${r.rank}</span></td>
+                        <td class="py-3 px-4 text-xs text-rose-700 font-medium">${r.wrongIds}</td>
+                        <td class="py-3 px-4 text-center">${syncBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function saveWebhookUrl() {
+            const val = document.getElementById('gsheet-webhook-input').value.trim();
+            gsheetWebhookUrl = val;
+            localStorage.setItem(STORAGE_KEYS.WEBHOOK, val);
+            if (val) {
+                showToast('Đã lưu URL Google Apps Script! Các lượt thi mới sẽ tự động đồng bộ.', 'success');
+            } else {
+                showToast('Đã xóa cấu hình Webhook URL.', 'info');
+            }
+        }
+
+        async function pushRecordToWebhook(records) {
+            if (!gsheetWebhookUrl) return false;
+            try {
+                await fetch(gsheetWebhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(records)
+                });
+                return true;
+            } catch (e) {
+                console.error('Webhook sync error:', e);
+                return false;
+            }
+        }
+
+        async function syncAllToGoogleSheets() {
+            if (!gsheetWebhookUrl) {
+                showToast('Vui lòng nhập URL Google Apps Script Web App trước khi đồng bộ!', 'warning');
+                return;
+            }
+            const unsynced = examHistory.filter(r => !r.synced);
+            if (unsynced.length === 0) {
+                showToast('Tất cả lịch sử thi đều đã được đồng bộ trước đó!', 'info');
+                return;
+            }
+
+            const ok = await pushRecordToWebhook(unsynced);
+            if (ok) {
+                examHistory.forEach(r => r.synced = true);
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(examHistory));
+                renderHistoryTable();
+                showToast(`Đã gửi đồng bộ ${unsynced.length} bản ghi lên Google Sheets!`, 'success');
+            } else {
+                showToast('Không thể kết nối tới Google Apps Script URL. Kiểm tra lại đường dẫn!', 'error');
+            }
+        }
+
+        // Copy TSV formatted specifically for pasting directly into Google Sheets (Ctrl+V)
+        function copyHistoryForGoogleSheets() {
+            if (examHistory.length === 0) {
+                showToast('Chưa có dữ liệu lịch sử thi để sao chép!', 'warning');
+                return;
+            }
+            const headers = ['Thời gian', 'Chế độ thi', 'Số câu đúng', 'Tổng số câu', 'Điểm hệ 10', 'Thời gian làm', 'Xếp loại', 'Mã câu sai'];
+            const rows = examHistory.map(r => [
+                r.timestamp, r.mode, r.correct, r.total, r.score10, r.duration, r.rank, r.wrongIds
+            ].join('\t'));
+
+            const tsvContent = [headers.join('\t'), ...rows].join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = tsvContent;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast('Đã sao chép bảng chuẩn Google Sheets! Mở Google Sheets và nhấn Ctrl+V.', 'success');
+        }
+
+        function exportHistoryCSV() {
+            if (examHistory.length === 0) {
+                showToast('Chưa có dữ liệu lịch sử thi để xuất file!', 'warning');
+                return;
+            }
+            const headers = ['Thời gian', 'Chế độ thi', 'Số câu đúng', 'Tổng số câu', 'Điểm hệ 10', 'Thời gian làm', 'Xếp loại', 'Mã câu sai'];
+            const csvRows = [
+                headers.join(','),
+                ...examHistory.map(r => [
+                    `"${r.timestamp}"`,
+                    `"${r.mode}"`,
+                    r.correct,
+                    r.total,
+                    r.score10,
+                    `"${r.duration}"`,
+                    `"${r.rank}"`,
+                    `"${r.wrongIds}"`
+                ].join(','))
+            ];
+
+            const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `LichSuThi_PLDC_Chuong6_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã tải xuống file CSV chuẩn Google Sheets!', 'success');
+        }
+
+        function toggleAppsScriptGuide() {
+            const el = document.getElementById('apps-script-guide');
+            el.classList.toggle('hidden');
+        }
+
+        function copyAppsScriptCode() {
+            const code = document.getElementById('apps-script-code').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = code;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Đã sao chép mã Google Apps Script vào bộ nhớ tạm!', 'success');
+        }
+
+        function confirmClearHistory() {
+            openConfirmModal(
+                'Xóa toàn bộ nhật ký lịch sử thi?',
+                'Hành động này sẽ xóa vĩnh viễn danh sách kết quả các lần thi trên trình duyệt này.',
+                () => {
+                    examHistory = [];
+                    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(examHistory));
+                    updateHistoryBadge();
+                    renderHistoryTable();
+                    showToast('Đã xóa toàn bộ lịch sử thi.', 'info');
+                }
+            );
+        }
+    </script>
+</body>
+</html>
